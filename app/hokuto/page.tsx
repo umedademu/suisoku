@@ -1791,12 +1791,14 @@ function HokutoActionHistoryButton({
 function HokutoCounterColumns({
   columns,
   getCount,
+  getRateText,
   getTrialCount,
   onIncrement,
   onDecrement
 }: {
   columns: readonly HokutoCounterColumnConfig[];
   getCount: (key: HokutoCounterKey) => number;
+  getRateText?: (key: HokutoCounterKey) => string | null;
   getTrialCount?: (key: HokutoVoiceTrialKey) => number;
   onIncrement: (
     key: HokutoCounterKey,
@@ -1826,6 +1828,7 @@ function HokutoCounterColumns({
               <div className="character-point-button-grid">
                 {column.buttons.map((button) => {
                   const count = getCount(button.countKey);
+                  const rateText = getRateText ? getRateText(button.countKey) : null;
                   const displayName = button.subLabel
                     ? `${button.label}${button.subLabel}`
                     : button.label;
@@ -1849,7 +1852,9 @@ function HokutoCounterColumns({
                   );
                   const incrementButton = (
                     <button
-                      aria-label={`${fullLabel} 1回加算（現在${count}回）`}
+                      aria-label={`${fullLabel} 1回加算（現在${count}回${
+                        rateText && rateText !== "-" ? ` ${rateText}` : ""
+                      }）`}
                       className={`character-point-button character-point-button-${button.tone}${
                         button.quote ? " hokuto-voice-button-with-quote" : ""
                       }`}
@@ -1875,6 +1880,9 @@ function HokutoCounterColumns({
                       </span>
                       <span className="character-point-button-stats">
                         <span className="character-point-button-count">{count}</span>
+                        {rateText !== null ? (
+                          <span className="hokuto-counter-button-rate">{rateText}</span>
+                        ) : null}
                       </span>
                       {button.quote ? (
                         <span className="hokuto-voice-button-quote">{button.quote}</span>
@@ -1916,6 +1924,7 @@ function HokutoCounterColumns({
 
 function HokutoBellCounter({
   getCount,
+  getRateText,
   getTrialCount,
   onIncrement,
   onDecrement,
@@ -1926,6 +1935,7 @@ function HokutoBellCounter({
   onRedo
 }: {
   getCount: (key: HokutoCounterKey) => number;
+  getRateText: (key: HokutoCounterKey) => string | null;
   getTrialCount: (key: HokutoVoiceTrialKey) => number;
   onIncrement: (
     key: HokutoCounterKey,
@@ -1950,6 +1960,7 @@ function HokutoBellCounter({
         <HokutoCounterColumns
           columns={hokutoBellCounterColumns}
           getCount={getCount}
+          getRateText={getRateText}
           onDecrement={onDecrement}
           onIncrement={onIncrement}
         />
@@ -1965,6 +1976,7 @@ function HokutoBellCounter({
         <HokutoCounterColumns
           columns={hokutoRareCounterColumns}
           getCount={getCount}
+          getRateText={getRateText}
           onDecrement={onDecrement}
           onIncrement={onIncrement}
         />
@@ -2160,6 +2172,16 @@ export default function HokutoPage() {
     : 0;
   const liveNormalGames = toNumber(liveNormalGamesRaw);
   const liveAtGames = toNumber(liveAtGamesRaw);
+  const liveEffectivePracticeGames = liveHasCurrentGames
+    ? Math.max(0, livePracticeGamesFromTotal)
+    : liveHasNormalGames && liveHasAtGames
+      ? Math.max(0, liveNormalGames + liveAtGames)
+      : 0;
+  const liveEffectiveAtGames = liveHasAtGames
+    ? Math.max(0, liveAtGames)
+    : liveHasCurrentGames && liveHasNormalGames
+      ? Math.max(0, livePracticeGamesFromTotal - liveNormalGames)
+      : 0;
   const fieldPlaceholders: Record<string, string> = {
     currentGames:
       !liveHasCurrentGames &&
@@ -2228,6 +2250,31 @@ export default function HokutoPage() {
     }
 
     return Math.max(0, Math.floor(toNumber(inputValues[key] ?? "")));
+  };
+
+  const getCounterRateText = (key: HokutoCounterKey): string | null => {
+    switch (key) {
+      case "normalHeikoBell": {
+        const naname = getBellCount("normalNanameBell");
+        const heiko = getBellCount("normalHeikoBell");
+        return heiko > 0 ? `1 / ${(naname / heiko).toFixed(2)}` : "-";
+      }
+      case "atNaviHeikoBell": {
+        const naname = getBellCount("atNaviNanameBell");
+        const heiko = getBellCount("atNaviHeikoBell");
+        return heiko > 0 ? `1 / ${(naname / heiko).toFixed(2)}` : "-";
+      }
+      case "atNoNaviNanameBell":
+      case "atNoNaviHeikoBell":
+        return formatProbability(getBellCount(key), liveEffectiveAtGames);
+      case "middleCherry":
+      case "reachEye":
+      case "weakSuika":
+      case "strongSuika":
+        return formatProbability(getBellCount(key), liveEffectivePracticeGames);
+      default:
+        return null;
+    }
   };
 
   const applyUndoableInputUpdate = (
@@ -2980,6 +3027,7 @@ export default function HokutoPage() {
             canRedo={redoHistory.length > 0}
             canUndo={undoHistory.length > 0}
             getCount={getBellCount}
+            getRateText={getCounterRateText}
             getTrialCount={getVoiceTrialCount}
             onDecrement={handleBellDecrement}
             onIncrement={handleBellIncrement}
