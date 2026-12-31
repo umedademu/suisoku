@@ -9,7 +9,6 @@ const settings = [
   {
     setting: "設定1",
     at: "1/383.4",
-    hokuto: "1/7274.0",
     payout: "98.0%",
     weakSuika: "1/109.0",
     strongSuikaA: "1/546.1",
@@ -24,7 +23,6 @@ const settings = [
   {
     setting: "設定2",
     at: "1/370.5",
-    hokuto: "1/7274.0",
     payout: "98.9%",
     weakSuika: "1/108.7",
     strongSuikaA: "1/537.2",
@@ -39,7 +37,6 @@ const settings = [
   {
     setting: "設定4",
     at: "1/297.8",
-    hokuto: "1/7274.0",
     payout: "105.7%",
     weakSuika: "1/105.9",
     strongSuikaA: "1/489.1",
@@ -54,7 +51,6 @@ const settings = [
   {
     setting: "設定5",
     at: "1/258.7",
-    hokuto: "1/7274.0",
     payout: "110.0%",
     weakSuika: "1/100.7",
     strongSuikaA: "1/448.9",
@@ -69,7 +65,6 @@ const settings = [
   {
     setting: "設定6",
     at: "1/235.1",
-    hokuto: "1/7274.0",
     payout: "113.0%",
     weakSuika: "1/98.3",
     strongSuikaA: "1/425.6",
@@ -110,11 +105,12 @@ const inputGroups: InputGroup[] = [
   },
   {
     title: "小役",
-    note: "3役の合算で総合推測",
+    note: "3役合算・リーチ目で推測",
     fields: [
       { key: "middleCherry", label: "中段チェリー" },
       { key: "weakSuika", label: "弱スイカ" },
-      { key: "strongSuika", label: "強スイカ" }
+      { key: "strongSuika", label: "強スイカ" },
+      { key: "reachEye", label: "リーチ目" }
     ]
   },
   {
@@ -161,7 +157,6 @@ const specGroups: ReadonlyArray<{
     title: "基本スペック",
     columns: [
       { label: "AT確率", key: "at" },
-      { label: "北斗確率", key: "hokuto" },
       { label: "機械割", key: "payout" }
     ]
   },
@@ -196,7 +191,8 @@ type DetailMetricKey =
   | "suikaTotal"
   | "middleCherryTotal"
   | "weakSuika"
-  | "strongSuikaTotal";
+  | "strongSuikaTotal"
+  | "reachEye";
 
 function parseRate(value: string) {
   const trimmed = value.replace("1/", "");
@@ -227,6 +223,7 @@ const settingRates = settings.map((setting) => ({
   middleCherryTotal: parseRate(setting.middleCherryTotal),
   weakSuika: parseRate(setting.weakSuika),
   strongSuikaTotal: parseRate(setting.strongSuikaTotal),
+  reachEye: parseRate(setting.reachEye),
   payoutRate: parsePayoutRate(setting.payout),
   payoutText: setting.payout
 }));
@@ -513,13 +510,16 @@ export default function HokutoPage() {
     const middleCherryRaw = inputValues.middleCherry ?? "";
     const weakSuikaRaw = inputValues.weakSuika ?? "";
     const strongSuikaRaw = inputValues.strongSuika ?? "";
+    const reachEyeRaw = inputValues.reachEye ?? "";
     const hasBeforeGamesInput = beforeGamesRaw.trim() !== "";
     const hasCurrentGamesInput = currentGamesRaw.trim() !== "";
     const hasMiddleCherryInput = middleCherryRaw.trim() !== "";
     const hasWeakSuikaInput = weakSuikaRaw.trim() !== "";
     const hasStrongSuikaInput = strongSuikaRaw.trim() !== "";
+    const hasReachEyeInput = reachEyeRaw.trim() !== "";
     const hasSuikaInput = hasWeakSuikaInput || hasStrongSuikaInput;
     const hasRareRoleInput = hasMiddleCherryInput || hasSuikaInput;
+    const hasAnyEstimateInput = hasRareRoleInput || hasReachEyeInput;
 
     if (!hasCurrentGamesInput) {
       resetResults();
@@ -531,12 +531,14 @@ export default function HokutoPage() {
     const middleCherry = toNumber(middleCherryRaw);
     const weakSuika = toNumber(weakSuikaRaw);
     const strongSuika = toNumber(strongSuikaRaw);
+    const reachEye = toNumber(reachEyeRaw);
     const integerInputs = [
       ...(hasBeforeGamesInput ? [beforeGames] : []),
       currentGames,
       ...(hasMiddleCherryInput ? [middleCherry] : []),
       ...(hasWeakSuikaInput ? [weakSuika] : []),
-      ...(hasStrongSuikaInput ? [strongSuika] : [])
+      ...(hasStrongSuikaInput ? [strongSuika] : []),
+      ...(hasReachEyeInput ? [reachEye] : [])
     ];
 
     if (integerInputs.some((value) => value < 0 || !Number.isInteger(value))) {
@@ -559,6 +561,12 @@ export default function HokutoPage() {
     if (hasRareRoleInput && rareRoleTotal > practiceGames) {
       resetResults();
       setErrorMessage("中段チェリー・弱スイカ・強スイカの合計回数は実践G数以下にしてください。");
+      return;
+    }
+
+    if (hasReachEyeInput && reachEye > practiceGames) {
+      resetResults();
+      setErrorMessage("リーチ目の回数は実践G数以下にしてください。");
       return;
     }
 
@@ -625,12 +633,19 @@ export default function HokutoPage() {
             strongSuika,
             practiceGames,
             hasStrongSuikaInput
+          ),
+          buildDetailColumn(
+            "リーチ目",
+            "reachEye",
+            reachEye,
+            practiceGames,
+            hasReachEyeInput
           )
         ]
       }
     ]);
 
-    if (!hasRareRoleInput) {
+    if (!hasAnyEstimateInput) {
       setOverallSettingRows(null);
       setSettingExpectationTable({
         headerText: `${practiceGames}G`,
@@ -649,11 +664,25 @@ export default function HokutoPage() {
       return;
     }
 
-    // 総合推測は「中段チェリー+弱&強スイカ合算」をベースに計算する
+    // 総合推測は入力済みの「中段チェリー+弱&強スイカ合算」と「リーチ目」を掛け合わせて計算する
     const probabilities = normalizeLogWeights(
-      settingRates.map((setting) =>
-        calculateLogBinomialProbability(rareRoleTotal, practiceGames, setting.rareRoleTotal)
-      )
+      settingRates.map((setting) => {
+        let logValue = 0;
+
+        if (hasRareRoleInput) {
+          logValue += calculateLogBinomialProbability(
+            rareRoleTotal,
+            practiceGames,
+            setting.rareRoleTotal
+          );
+        }
+
+        if (hasReachEyeInput) {
+          logValue += calculateLogBinomialProbability(reachEye, practiceGames, setting.reachEye);
+        }
+
+        return logValue;
+      })
     );
 
     setOverallSettingRows(
