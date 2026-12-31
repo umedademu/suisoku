@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  parseHokutoMyslotFields,
+  parseHokutoMyslotTrophySummary
+} from "../../lib/hokuto-myslot";
 import { SaveSlotControls, useSaveSlots } from "../save-slots";
 import { AutoEstimate, MachinePageHeader } from "../machine-page-controls";
 import { MachineDataCopyButton } from "../machine-data-copy";
@@ -23,6 +27,7 @@ function formatSingleDecimalDenominator(rate: number) {
 
 const settings = [
   {
+    rank: 1,
     setting: "設定1",
     at: "1/383.4",
     payout: "98.0%",
@@ -64,6 +69,7 @@ const settings = [
     voice1gAmiba: "0.94%"
   },
   {
+    rank: 2,
     setting: "設定2",
     at: "1/370.5",
     payout: "98.9%",
@@ -105,6 +111,7 @@ const settings = [
     voice1gAmiba: "1.18%"
   },
   {
+    rank: 4,
     setting: "設定4",
     at: "1/297.8",
     payout: "105.7%",
@@ -146,6 +153,7 @@ const settings = [
     voice1gAmiba: "4.82%"
   },
   {
+    rank: 5,
     setting: "設定5",
     at: "1/258.7",
     payout: "110.0%",
@@ -187,6 +195,7 @@ const settings = [
     voice1gAmiba: "5.18%"
   },
   {
+    rank: 6,
     setting: "設定6",
     at: "1/235.1",
     payout: "113.0%",
@@ -264,9 +273,20 @@ type TrialInputGroup = {
   fieldsRowClass?: string;
 };
 
-type InputGroup = StandardInputGroup | TrialInputGroup;
+type MySlotInputGroup = {
+  kind: "myslot";
+  title: string;
+  note?: string;
+};
+
+type InputGroup = StandardInputGroup | TrialInputGroup | MySlotInputGroup;
 
 const inputGroups: InputGroup[] = [
+  {
+    kind: "myslot",
+    title: "マイスロ入力",
+    note: "G数・小役・トロフィーを自動反映"
+  },
   {
     kind: "fields",
     title: "総G数",
@@ -382,12 +402,16 @@ const initialValues: Record<string, string> = {
     inputGroups.flatMap((group) =>
       group.kind === "fields"
         ? group.fields.map((field) => [field.key, ""] as const)
-        : [
-            [group.trialField.key, ""] as const,
-            ...group.fields.map((field) => [field.key, ""] as const)
-          ]
+        : group.kind === "trial"
+          ? [
+              [group.trialField.key, ""] as const,
+              ...group.fields.map((field) => [field.key, ""] as const)
+            ]
+          : []
     )
   ),
+  myslotText: "",
+  useTrophy: "1",
   medalRent: "46",
   exchangeRate: "5.0"
 };
@@ -540,6 +564,7 @@ function parsePayoutRate(value: string) {
 }
 
 const settingRates = settings.map((setting) => ({
+  rank: setting.rank,
   label: setting.setting,
   rareRoleTotal: parseRate(setting.rareRoleTotal),
   suikaTotal: parseRate(setting.suikaTotal),
@@ -1058,6 +1083,215 @@ function buildVoiceGroupDetail(
   };
 }
 
+function buildTrophyGroupDetail(value: string) {
+  const trophySummary = parseHokutoMyslotTrophySummary(value);
+
+  if (trophySummary.minimumSetting <= 0) {
+    return {
+      title: "サミートロフィー",
+      headerText: "確定示唆",
+      columns: [
+        {
+          label: "確定示唆",
+          summaryText: "未入力",
+          values: settings.map((setting) => ({
+            label: setting.setting,
+            value: "-"
+          }))
+        }
+      ]
+    };
+  }
+
+  const activeTrophiesText = trophySummary.categories
+    .filter((category) => category.count > 0)
+    .map((category) => `${category.label}${category.count}`)
+    .join(" / ");
+  const confirmText =
+    trophySummary.minimumSetting === 6
+      ? "設定6確定"
+      : `設定${trophySummary.minimumSetting}以上確定`;
+  const allowedCount = settingRates.filter(
+    (setting) => setting.rank >= trophySummary.minimumSetting
+  ).length;
+
+  return {
+    title: "サミートロフィー",
+    headerText: `${trophySummary.totalCount}個`,
+    columns: [
+      {
+        label: "確定示唆",
+        summaryText: `${activeTrophiesText} (${confirmText})`,
+        values: settingRates.map((setting) => ({
+          label: setting.label,
+          value:
+            setting.rank >= trophySummary.minimumSetting && allowedCount > 0
+              ? formatPercent(1 / allowedCount)
+              : "0%"
+        }))
+      }
+    ]
+  };
+}
+
+function EstimationToggle({
+  label,
+  ariaLabel = label,
+  checked,
+  compact = false,
+  onChange
+}: {
+  label: string;
+  ariaLabel?: string;
+  checked: boolean;
+  compact?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label
+      className={`light-rate-estimation-toggle${
+        compact ? " light-rate-estimation-toggle-compact" : ""
+      }`}
+    >
+      <input
+        aria-label={ariaLabel}
+        checked={checked}
+        className="light-rate-estimation-input"
+        role="switch"
+        type="checkbox"
+        onChange={(event) => onChange(event.currentTarget.checked)}
+      />
+      <span aria-hidden="true" className="light-rate-estimation-track" />
+      <span className="light-rate-estimation-label">{label}</span>
+      <strong className="light-rate-estimation-state">{checked ? "ON" : "OFF"}</strong>
+    </label>
+  );
+}
+
+function HokutoMyslotInput({
+  value,
+  onChange,
+  useTrophy,
+  onUseTrophyChange
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  useTrophy: boolean;
+  onUseTrophyChange: (checked: boolean) => void;
+}) {
+  const trophySummary = parseHokutoMyslotTrophySummary(value);
+  const [clipboardMessage, setClipboardMessage] = useState<{
+    text: string;
+    isError: boolean;
+  } | null>(null);
+
+  const handleClipboardPaste = async () => {
+    if (!navigator.clipboard?.readText) {
+      setClipboardMessage({
+        text: "このブラウザでは直接貼り付けできません。入力欄を長押しして貼り付けてください。",
+        isError: true
+      });
+      return;
+    }
+
+    try {
+      const clipboardText = await navigator.clipboard.readText();
+
+      if (clipboardText.trim() === "") {
+        setClipboardMessage({
+          text: "クリップボードに文字がありません。現在の入力内容は変更していません。",
+          isError: true
+        });
+        return;
+      }
+
+      onChange(clipboardText);
+      setClipboardMessage({
+        text: "クリップボードの内容でマイスロ入力欄を書き換えました。",
+        isError: false
+      });
+    } catch {
+      setClipboardMessage({
+        text: "クリップボードを読み取れませんでした。貼り付けを許可するか、入力欄を長押しして貼り付けてください。",
+        isError: true
+      });
+    }
+  };
+
+  const handleDelete = () => {
+    setClipboardMessage(null);
+    onChange("");
+  };
+
+  return (
+    <div className="myslot-voice-panel">
+      <textarea
+        aria-label="マイスロ入力欄"
+        className="myslot-textarea"
+        placeholder="マイスロの表示内容を貼り付けてください"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => {
+          setClipboardMessage(null);
+          onChange(event.currentTarget.value);
+        }}
+      />
+      <div className="myslot-input-actions">
+        <button
+          aria-label="クリップボードからマイスロ内容を貼り付け"
+          className="myslot-input-paste-button"
+          type="button"
+          onClick={handleClipboardPaste}
+        >
+          マイスロ貼り付け
+        </button>
+        <button
+          aria-label="マイスロの内容をすべて削除"
+          className="clear-button myslot-input-delete-button"
+          type="button"
+          onClick={handleDelete}
+        >
+          削除
+        </button>
+      </div>
+      {clipboardMessage ? (
+        <p
+          aria-live="polite"
+          className={`myslot-voice-message${clipboardMessage.isError ? " is-error" : ""}`}
+          role={clipboardMessage.isError ? "alert" : "status"}
+        >
+          {clipboardMessage.text}
+        </p>
+      ) : null}
+      <div className="myslot-summary-block" data-myslot-summary="trophy">
+        <div className="myslot-voice-summary-heading">
+          <p className="myslot-voice-summary-title">サミートロフィー</p>
+          <EstimationToggle
+            ariaLabel="サミートロフィーを推測に使用"
+            checked={useTrophy}
+            compact
+            label="推測に使用"
+            onChange={onUseTrophyChange}
+          />
+        </div>
+        <div className="myslot-voice-summary-grid">
+          {trophySummary.categories.map((category) => (
+            <div
+              aria-label={`サミートロフィー ${category.label} ${category.count}`}
+              className="myslot-voice-summary-item"
+              key={category.key}
+              role="status"
+            >
+              <span className="myslot-voice-summary-label">{category.label}</span>
+              <strong className="myslot-voice-summary-value">{category.count}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function HokutoPage() {
   const [inputValues, setInputValues] = useState<Record<string, string>>(initialValues);
   const [errorMessage, setErrorMessage] = useState("");
@@ -1200,6 +1434,26 @@ export default function HokutoPage() {
       cashInvestmentValue > 0 && liveCashGapLoss > 0 ? formatLossYen(liveCashGapLoss) : ""
   };
 
+  const handleMyslotInputChange = (value: string) => {
+    const parsed = parseHokutoMyslotFields(value);
+
+    setInputValues((current) => ({
+      ...current,
+      myslotText: value,
+      ...(parsed.totalGames === null
+        ? {}
+        : {
+            beforeGames: "0",
+            currentGames: String(parsed.totalGames)
+          }),
+      ...(parsed.normalGames === null ? {} : { normalGames: String(parsed.normalGames) }),
+      ...(parsed.atGames === null ? {} : { atGames: String(parsed.atGames) }),
+      ...(parsed.middleCherry === null ? {} : { middleCherry: String(parsed.middleCherry) }),
+      ...(parsed.weakSuika === null ? {} : { weakSuika: String(parsed.weakSuika) }),
+      ...(parsed.strongSuika === null ? {} : { strongSuika: String(parsed.strongSuika) })
+    }));
+  };
+
   const handleClear = () => {
     saveSlots.onClearCurrentData();
   };
@@ -1219,6 +1473,10 @@ export default function HokutoPage() {
     const normalHeikoBellRaw = inputValues.normalHeikoBell ?? "";
     const atNoNaviNanameBellRaw = inputValues.atNoNaviNanameBell ?? "";
     const atNoNaviHeikoBellRaw = inputValues.atNoNaviHeikoBell ?? "";
+    const myslotText = inputValues.myslotText ?? "";
+    const useTrophy = (inputValues.useTrophy ?? "1") !== "0";
+    const trophySummary = parseHokutoMyslotTrophySummary(myslotText);
+    const hasValidTrophyInput = useTrophy && trophySummary.minimumSetting > 0;
 
     const hasBeforeGamesInput = beforeGamesRaw.trim() !== "";
     const hasCurrentGamesInput = currentGamesRaw.trim() !== "";
@@ -1269,7 +1527,8 @@ export default function HokutoPage() {
       !hasAtGamesInput &&
       !hasAnyVoiceInput &&
       !hasAnyNormalBellInput &&
-      !hasAnyAtNoNaviBellInput
+      !hasAnyAtNoNaviBellInput &&
+      !hasValidTrophyInput
     ) {
       resetResults();
       return;
@@ -1339,23 +1598,6 @@ export default function HokutoPage() {
     if (hasCurrentGamesInput && hasNormalGamesInput && normalGames > practiceGamesFromTotal) {
       resetResults();
       setErrorMessage("通常時G数は実践総G数以下にしてください。");
-      return;
-    }
-
-    if (hasCurrentGamesInput && hasAtGamesInput && atGames > practiceGamesFromTotal) {
-      resetResults();
-      setErrorMessage("AT中G数は実践総G数以下にしてください。");
-      return;
-    }
-
-    if (
-      hasCurrentGamesInput &&
-      hasNormalGamesInput &&
-      hasAtGamesInput &&
-      normalGames + atGames > practiceGamesFromTotal
-    ) {
-      resetResults();
-      setErrorMessage("通常時G数とAT中G数の合計は実践総G数以下にしてください。");
       return;
     }
 
@@ -1430,7 +1672,8 @@ export default function HokutoPage() {
       hasValidReachEyeInput ||
       hasValidNormalBellInput ||
       hasValidAtNoNaviBellInput ||
-      hasValidVoiceInput;
+      hasValidVoiceInput ||
+      hasValidTrophyInput;
 
     if (!hasEffectivePracticeGames && !hasAnyEstimateInput) {
       resetResults();
@@ -1522,7 +1765,8 @@ export default function HokutoPage() {
       }),
       ...voiceInputs.map((voice) =>
         buildVoiceGroupDetail(voice.config, voice.trials, voice.counts, voice.hasValidTrials)
-      )
+      ),
+      buildTrophyGroupDetail(myslotText)
     ]);
 
     if (!hasAnyEstimateInput) {
@@ -1544,9 +1788,13 @@ export default function HokutoPage() {
       return;
     }
 
-    // 総合推測は入力済みの各要素を掛け合わせて計算する
+    // 総合推測は入力済みの各要素を掛け合わせ、トロフィー確定条件で候補外設定を除外する
     const probabilities = normalizeLogWeights(
       settingRates.map((setting) => {
+        if (hasValidTrophyInput && setting.rank < trophySummary.minimumSetting) {
+          return Number.NEGATIVE_INFINITY;
+        }
+
         let logValue = 0;
 
         if (hasValidRareRoleInput) {
@@ -1674,7 +1922,19 @@ export default function HokutoPage() {
                 <p className="group-title">【{group.title}】</p>
                 {group.note ? <p className="group-note">{group.note}</p> : null}
               </div>
-              {group.kind === "fields" ? (
+              {group.kind === "myslot" ? (
+                <HokutoMyslotInput
+                  value={inputValues.myslotText ?? ""}
+                  onChange={handleMyslotInputChange}
+                  useTrophy={(inputValues.useTrophy ?? "1") !== "0"}
+                  onUseTrophyChange={(checked) =>
+                    setInputValues((current) => ({
+                      ...current,
+                      useTrophy: checked ? "1" : "0"
+                    }))
+                  }
+                />
+              ) : group.kind === "fields" ? (
                 <div className={`input-row input-row-${Math.min(group.fields.length, 3)}`}>
                   {group.fields.map((field) => (
                     <div className="input-field-wrap" key={field.key}>
