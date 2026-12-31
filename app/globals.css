@@ -891,6 +891,11 @@ a {
   background: rgba(248, 236, 244, 0.8);
 }
 
+.character-point-panel-teal {
+  border: 1px solid rgba(24, 128, 122, 0.3);
+  background: rgba(226, 248, 246, 0.84);
+}
+
 .character-point-panel-orange {
   border: 1px solid rgba(204, 102, 24, 0.3);
   background: rgba(254, 239, 224, 0.84);
@@ -899,6 +904,58 @@ a {
 .character-point-panel-blue {
   border: 1px solid rgba(35, 104, 178, 0.28);
   background: rgba(230, 242, 254, 0.84);
+}
+
+.hokuto-at-bonus-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.hokuto-at-bonus-row .character-point-panel {
+  padding: 7px;
+  gap: 5px;
+}
+
+.hokuto-at-bonus-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.hokuto-at-bonus-row .character-point-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 74px;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.hokuto-at-bonus-row .character-point-button-name {
+  font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.hokuto-at-bonus-row .character-point-button-stats {
+  align-items: center;
+}
+
+.hokuto-at-bonus-row .character-point-button-count {
+  font-size: 1.48rem;
+}
+
+.hokuto-at-bonus-row .character-point-minus-button {
+  width: 100%;
+  min-height: 30px;
+  border-radius: 9px;
+  font-size: 0.96rem;
 }
 
 .hokuto-counter-button-sub {
@@ -1095,6 +1152,10 @@ a {
 
 .kabaneri-operation-meter-block-rare-deep-green {
   background: linear-gradient(135deg, #276e35, #12461f);
+}
+
+.kabaneri-operation-meter-block-bonus-teal {
+  background: linear-gradient(135deg, #1f968f, #126b67);
 }
 
 .kabaneri-operation-meter-block-bonus-orange {
@@ -1372,6 +1433,12 @@ a {
 .character-point-panel .character-point-minus-button.hokuto-rare-minus-deep-green {
   border-color: #154720;
   background: linear-gradient(180deg, #276333, #13401e);
+  color: #ffffff;
+}
+
+.character-point-panel-teal .character-point-minus-button {
+  border-color: #126460;
+  background: linear-gradient(180deg, #258d87, #13615e);
   color: #ffffff;
 }
 
@@ -1913,6 +1980,12 @@ a {
   outline: 3px solid rgba(91, 44, 134, 0.3);
 }
 
+.character-point-button-bonus-teal {
+  border-color: #136e6a;
+  background: linear-gradient(135deg, #1f968f, #126b67);
+  box-shadow: 0 4px 10px rgba(18, 107, 103, 0.24);
+}
+
 .character-point-button-bonus-orange {
   border-color: #c25510;
   background: linear-gradient(135deg, #f28a2e, #d45b12);
@@ -1923,6 +1996,11 @@ a {
   border-color: #1c5ea8;
   background: linear-gradient(135deg, #3c8be0, #1b60b0);
   box-shadow: 0 4px 10px rgba(27, 96, 176, 0.25);
+}
+
+.character-point-panel-teal .character-point-button:focus-visible,
+.character-point-panel-teal .character-point-minus-button:focus-visible {
+  outline: 3px solid rgba(24, 128, 122, 0.34);
 }
 
 .character-point-panel-orange .character-point-button:focus-visible,
@@ -3538,10 +3616,6 @@ a {
     gap: 5px;
   }
 
-  .hokuto-counter-button-sub {
-    font-size: 0.62rem;
-  }
-
   .character-light-rate-total-value {
     font-size: 1.1rem;
   }
@@ -3580,6 +3654,42 @@ a {
 
   .character-point-column .character-point-button-light-rate {
     font-size: 0.86rem;
+  }
+
+  .hokuto-at-bonus-row {
+    gap: 5px;
+  }
+
+  .hokuto-at-bonus-row .character-point-column .character-point-panel {
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .hokuto-at-bonus-control {
+    gap: 4px;
+  }
+
+  .hokuto-at-bonus-row .character-point-column .character-point-button {
+    min-height: 66px;
+    gap: 3px;
+    padding: 6px 3px;
+  }
+
+  .hokuto-at-bonus-row .character-point-column .character-point-button-name {
+    font-size: 0.6rem;
+  }
+
+  .hokuto-at-bonus-row .character-point-column .character-point-button-count {
+    font-size: 1.28rem;
+  }
+
+  .hokuto-at-bonus-row .character-point-column .character-point-minus-button {
+    min-height: 28px;
+    font-size: 0.88rem;
+  }
+
+  .hokuto-counter-button-sub {
+    font-size: 0.58rem;
   }
 
   .character-special-point-control {

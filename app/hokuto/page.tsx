@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE,
+  HOKUTO_AT_GAMES_PER_SET,
   HOKUTO_AT_GAMES_PER_SHUKUMEI_BATTLE,
   parseHokutoMyslotFields,
   parseHokutoMyslotTrophySummary
@@ -414,6 +415,7 @@ const initialValues: Record<string, string> = {
   ),
   myslotText: "",
   useTrophy: "1",
+  atSetCount: "",
   shukumeiBattleCount: "",
   musoTenseiChanceCount: "",
   medalRent: "46",
@@ -1242,6 +1244,7 @@ type HokutoCounterKey =
   | "atNaviHeikoBell"
   | "atNoNaviNanameBell"
   | "atNoNaviHeikoBell"
+  | "atSetCount"
   | "shukumeiBattleCount"
   | "musoTenseiChanceCount"
   | "middleCherry"
@@ -1256,6 +1259,7 @@ type HokutoCounterButtonTone =
   | "deep-yellow-normal"
   | "deep-yellow-navi"
   | "deep-yellow-nonavi"
+  | "bonus-teal"
   | "bonus-orange"
   | "bonus-blue"
   | "rare-red"
@@ -1284,8 +1288,8 @@ type HokutoCounterButtonConfig = {
 type HokutoCounterColumnConfig = {
   key: string;
   title?: string;
-  theme: "yellow" | "deep-yellow" | "orange" | "blue" | "rare-left" | "green";
-  minusPosition: "left" | "right";
+  theme: "yellow" | "deep-yellow" | "teal" | "orange" | "blue" | "rare-left" | "green";
+  minusPosition: "left" | "right" | "bottom";
   buttons: ReadonlyArray<HokutoCounterButtonConfig>;
 };
 
@@ -1316,9 +1320,23 @@ const hokutoBellCounterColumns: readonly HokutoCounterColumnConfig[] = [
 
 const hokutoAtBonusCounterColumns: readonly HokutoCounterColumnConfig[] = [
   {
+    key: "at-set",
+    theme: "teal",
+    minusPosition: "bottom",
+    buttons: [
+      {
+        countKey: "atSetCount",
+        label: "1set",
+        subLabel: `+${HOKUTO_AT_GAMES_PER_SET}G`,
+        atGamesStep: HOKUTO_AT_GAMES_PER_SET,
+        tone: "bonus-teal"
+      }
+    ]
+  },
+  {
     key: "shukumei",
     theme: "orange",
-    minusPosition: "left",
+    minusPosition: "bottom",
     buttons: [
       {
         countKey: "shukumeiBattleCount",
@@ -1332,7 +1350,7 @@ const hokutoAtBonusCounterColumns: readonly HokutoCounterColumnConfig[] = [
   {
     key: "muso-tensei-chance",
     theme: "blue",
-    minusPosition: "right",
+    minusPosition: "bottom",
     buttons: [
       {
         countKey: "musoTenseiChanceCount",
@@ -1530,18 +1548,22 @@ function HokutoCounterColumns({
 
                 return (
                   <div
-                    className={`character-point-control character-point-control-minus-${column.minusPosition}`}
+                    className={
+                      column.minusPosition === "bottom"
+                        ? "hokuto-at-bonus-control"
+                        : `character-point-control character-point-control-minus-${column.minusPosition}`
+                    }
                     key={button.countKey}
                   >
-                    {column.minusPosition === "right" ? (
+                    {column.minusPosition === "left" ? (
                       <>
-                        {incrementButton}
                         {decrementButton}
+                        {incrementButton}
                       </>
                     ) : (
                       <>
-                        {decrementButton}
                         {incrementButton}
+                        {decrementButton}
                       </>
                     )}
                   </div>
@@ -1592,12 +1614,14 @@ function HokutoBellCounter({
           onDecrement={onDecrement}
           onIncrement={onIncrement}
         />
-        <HokutoCounterColumns
-          columns={hokutoAtBonusCounterColumns}
-          getCount={getCount}
-          onDecrement={onDecrement}
-          onIncrement={onIncrement}
-        />
+        <div className="hokuto-at-bonus-row">
+          <HokutoCounterColumns
+            columns={hokutoAtBonusCounterColumns}
+            getCount={getCount}
+            onDecrement={onDecrement}
+            onIncrement={onIncrement}
+          />
+        </div>
         <HokutoOperationMeter blocks={operationMeterBlocks} />
         <HokutoCounterColumns
           columns={hokutoRareCounterColumns}
@@ -1958,15 +1982,16 @@ export default function HokutoPage() {
         0,
         Math.floor(toNumber(current.shukumeiBattleCount ?? ""))
       );
-      const nextMusoTenseiCount =
-        parsed.musoTenseiChance !== null
-          ? parsed.musoTenseiChance
-          : Math.max(0, Math.floor(toNumber(current.musoTenseiChanceCount ?? "")));
+      const musoTenseiCount = Math.max(
+        0,
+        Math.floor(toNumber(current.musoTenseiChanceCount ?? ""))
+      );
+      // 1set+30G分はマイスロの累計set数を優先して上書きし、宿命バトル・無想転生チャンスの手動カウント分を別に加算する
       const nextAtGames =
         parsed.atGames !== null
           ? parsed.atGames +
             shukumeiCount * HOKUTO_AT_GAMES_PER_SHUKUMEI_BATTLE +
-            nextMusoTenseiCount * HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE
+            musoTenseiCount * HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE
           : null;
 
       return {
@@ -1979,13 +2004,14 @@ export default function HokutoPage() {
               currentGames: String(parsed.totalGames)
             }),
         ...(parsed.normalGames === null ? {} : { normalGames: String(parsed.normalGames) }),
-        ...(nextAtGames === null ? {} : { atGames: String(nextAtGames) }),
-        ...(parsed.musoTenseiChance === null
+        ...(parsed.cumulativeSets === null
           ? {}
           : {
-              musoTenseiChanceCount:
-                parsed.musoTenseiChance > 0 ? String(parsed.musoTenseiChance) : ""
+              atSetCount: parsed.cumulativeSets > 0 ? String(parsed.cumulativeSets) : ""
             }),
+        ...(nextAtGames === null
+          ? {}
+          : { atGames: nextAtGames > 0 ? String(nextAtGames) : "" }),
         ...(parsed.middleCherry === null ? {} : { middleCherry: String(parsed.middleCherry) }),
         ...(parsed.weakSuika === null ? {} : { weakSuika: String(parsed.weakSuika) }),
         ...(parsed.strongSuika === null ? {} : { strongSuika: String(parsed.strongSuika) })
