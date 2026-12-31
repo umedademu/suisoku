@@ -25,12 +25,8 @@ function formatSingleDecimalDenominator(rate: number) {
   return `1/${(1 / rate).toFixed(1)}`;
 }
 
-function formatRatioToOne(heikoRate: number) {
-  return `${((1 - heikoRate) / heikoRate).toFixed(2)}:1`;
-}
-
-function formatTwoDecimalPercent(rate: number) {
-  return `${(rate * 100).toFixed(2)}%`;
+function formatBellRatio(heikoRate: number) {
+  return `1 / ${((1 - heikoRate) / heikoRate).toFixed(2)}`;
 }
 
 const settings = [
@@ -48,8 +44,6 @@ const settings = [
     rareRoleTotal: "1/61.1",
     reachEye: "1/16384.0",
     allRareTotal: "1/32.1",
-    normalBellRatioText: "10.00:1",
-    normalHeikoBellPercent: "9.09%",
     normalHeikoBellRate: 32 / 352,
     atNaviHeikoBellRate: interpolateLinearRate(
       AT_NAVI_HEIKO_RATIO_MIN_RATE,
@@ -89,8 +83,6 @@ const settings = [
     rareRoleTotal: "1/60.4",
     reachEye: "1/13107.2",
     allRareTotal: "1/31.9",
-    normalBellRatioText: "9.06:1",
-    normalHeikoBellPercent: "9.94%",
     normalHeikoBellRate: 35 / 352,
     atNaviHeikoBellRate: interpolateLinearRate(
       AT_NAVI_HEIKO_RATIO_MIN_RATE,
@@ -130,8 +122,6 @@ const settings = [
     rareRoleTotal: "1/58.5",
     reachEye: "1/10922.7",
     allRareTotal: "1/31.3",
-    normalBellRatioText: "8.26:1",
-    normalHeikoBellPercent: "10.80%",
     normalHeikoBellRate: 38 / 352,
     atNaviHeikoBellRate: interpolateLinearRate(
       AT_NAVI_HEIKO_RATIO_MIN_RATE,
@@ -171,8 +161,6 @@ const settings = [
     rareRoleTotal: "1/55.9",
     reachEye: "1/9362.3",
     allRareTotal: "1/30.6",
-    normalBellRatioText: "7.59:1",
-    normalHeikoBellPercent: "11.65%",
     normalHeikoBellRate: 41 / 352,
     atNaviHeikoBellRate: interpolateLinearRate(
       AT_NAVI_HEIKO_RATIO_MIN_RATE,
@@ -212,8 +200,6 @@ const settings = [
     rareRoleTotal: "1/54.4",
     reachEye: "1/8192.0",
     allRareTotal: "1/30.1",
-    normalBellRatioText: "7.00:1",
-    normalHeikoBellPercent: "12.50%",
     normalHeikoBellRate: 44 / 352,
     atNaviHeikoBellRate: interpolateLinearRate(
       AT_NAVI_HEIKO_RATIO_MIN_RATE,
@@ -243,8 +229,8 @@ const settings = [
 
 const settingsDisplay = settings.map((setting) => ({
   ...setting,
-  atNaviBellRatioText: formatRatioToOne(setting.atNaviHeikoBellRate),
-  atNaviHeikoBellPercent: formatTwoDecimalPercent(setting.atNaviHeikoBellRate),
+  normalBellRatioText: formatBellRatio(setting.normalHeikoBellRate),
+  atNaviBellRatioText: formatBellRatio(setting.atNaviHeikoBellRate),
   atNoNaviNanameText: formatSingleDecimalDenominator(setting.atNoNaviNanameRate),
   atNoNaviHeikoText: formatSingleDecimalDenominator(setting.atNoNaviHeikoRate),
   atNoNaviTotalText: formatSingleDecimalDenominator(
@@ -469,17 +455,11 @@ const specGroups: ReadonlyArray<{
   },
   {
     title: "通常時ベル比率(推測値)",
-    columns: [
-      { label: "斜め:平行", key: "normalBellRatioText" },
-      { label: "平行ベル割合", key: "normalHeikoBellPercent" }
-    ]
+    columns: [{ label: "比率", key: "normalBellRatioText" }]
   },
   {
     title: "AT中ナビありベル比率(推測値)",
-    columns: [
-      { label: "斜め:平行", key: "atNaviBellRatioText" },
-      { label: "平行ベル割合", key: "atNaviHeikoBellPercent" }
-    ]
+    columns: [{ label: "比率", key: "atNaviBellRatioText" }]
   },
   {
     title: "AT中ナビ無しベル(推測値)",
@@ -861,7 +841,7 @@ function buildBellRatioGroupDetail(
       headerText: "0回",
       columns: [
         {
-          label: "斜め:平行",
+          label: "比率",
           summaryText: "未入力",
           values: settings.map((setting) => ({
             label: setting.setting,
@@ -877,18 +857,14 @@ function buildBellRatioGroupDetail(
       calculateLogBinomialProbability(heikoCount, totalCount, setting[rateKey])
     )
   );
-  const ratioPart = heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1 / ` : "";
-  const summaryText = `斜め${nanameCount}・平行${heikoCount} (${ratioPart}${formatOccurrencePercent(
-    heikoCount,
-    totalCount
-  )})`;
+  const summaryText = heikoCount > 0 ? `1 / ${(nanameCount / heikoCount).toFixed(2)}` : "-";
 
   return {
     title,
     headerText: `${totalCount}回`,
     columns: [
       {
-        label: "斜め:平行",
+        label: "比率",
         summaryText,
         values: settingRates.map((setting, index) => ({
           label: setting.label,
