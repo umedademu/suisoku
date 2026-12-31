@@ -110,7 +110,12 @@ const inputGroups: InputGroup[] = [
   },
   {
     title: "小役",
-    fields: [{ key: "rareRoleTotal", label: "中段チェリー+弱&強スイカ合算" }]
+    note: "3役の合算で総合推測",
+    fields: [
+      { key: "middleCherry", label: "中段チェリー" },
+      { key: "weakSuika", label: "弱スイカ" },
+      { key: "strongSuika", label: "強スイカ" }
+    ]
   },
   {
     title: "店情報",
@@ -186,6 +191,13 @@ const specGroups: ReadonlyArray<{
   }
 ];
 
+type DetailMetricKey =
+  | "rareRoleTotal"
+  | "suikaTotal"
+  | "middleCherryTotal"
+  | "weakSuika"
+  | "strongSuikaTotal";
+
 function parseRate(value: string) {
   const trimmed = value.replace("1/", "");
   const denominator = Number(trimmed);
@@ -211,6 +223,10 @@ function parsePayoutRate(value: string) {
 const settingRates = settings.map((setting) => ({
   label: setting.setting,
   rareRoleTotal: parseRate(setting.rareRoleTotal),
+  suikaTotal: parseRate(setting.suikaTotal),
+  middleCherryTotal: parseRate(setting.middleCherryTotal),
+  weakSuika: parseRate(setting.weakSuika),
+  strongSuikaTotal: parseRate(setting.strongSuikaTotal),
   payoutRate: parsePayoutRate(setting.payout),
   payoutText: setting.payout
 }));
@@ -350,6 +366,40 @@ function formatPercent(probability: number) {
   return "0%";
 }
 
+function buildDetailColumn(
+  label: string,
+  metricKey: DetailMetricKey,
+  count: number,
+  base: number,
+  hasInput: boolean
+) {
+  if (!hasInput) {
+    return {
+      label,
+      summaryText: "未入力",
+      values: settings.map((setting) => ({
+        label: setting.setting,
+        value: "-"
+      }))
+    };
+  }
+
+  const probabilities = normalizeLogWeights(
+    settingRates.map((setting) =>
+      calculateLogBinomialProbability(count, base, setting[metricKey])
+    )
+  );
+
+  return {
+    label,
+    summaryText: `${count} (${formatProbability(count, base)})`,
+    values: settingRates.map((setting, index) => ({
+      label: setting.label,
+      value: formatPercent(probabilities[index])
+    }))
+  };
+}
+
 export default function HokutoPage() {
   const [inputValues, setInputValues] = useState<Record<string, string>>(initialValues);
   const [errorMessage, setErrorMessage] = useState("");
@@ -460,10 +510,16 @@ export default function HokutoPage() {
 
     const beforeGamesRaw = inputValues.beforeGames ?? "";
     const currentGamesRaw = inputValues.currentGames ?? "";
-    const rareRoleRaw = inputValues.rareRoleTotal ?? "";
+    const middleCherryRaw = inputValues.middleCherry ?? "";
+    const weakSuikaRaw = inputValues.weakSuika ?? "";
+    const strongSuikaRaw = inputValues.strongSuika ?? "";
     const hasBeforeGamesInput = beforeGamesRaw.trim() !== "";
     const hasCurrentGamesInput = currentGamesRaw.trim() !== "";
-    const hasRareRoleInput = rareRoleRaw.trim() !== "";
+    const hasMiddleCherryInput = middleCherryRaw.trim() !== "";
+    const hasWeakSuikaInput = weakSuikaRaw.trim() !== "";
+    const hasStrongSuikaInput = strongSuikaRaw.trim() !== "";
+    const hasSuikaInput = hasWeakSuikaInput || hasStrongSuikaInput;
+    const hasRareRoleInput = hasMiddleCherryInput || hasSuikaInput;
 
     if (!hasCurrentGamesInput) {
       resetResults();
@@ -472,11 +528,15 @@ export default function HokutoPage() {
 
     const beforeGames = toNumber(beforeGamesRaw);
     const currentGames = toNumber(currentGamesRaw);
-    const rareRoleTotal = toNumber(rareRoleRaw);
+    const middleCherry = toNumber(middleCherryRaw);
+    const weakSuika = toNumber(weakSuikaRaw);
+    const strongSuika = toNumber(strongSuikaRaw);
     const integerInputs = [
       ...(hasBeforeGamesInput ? [beforeGames] : []),
       currentGames,
-      ...(hasRareRoleInput ? [rareRoleTotal] : [])
+      ...(hasMiddleCherryInput ? [middleCherry] : []),
+      ...(hasWeakSuikaInput ? [weakSuika] : []),
+      ...(hasStrongSuikaInput ? [strongSuika] : [])
     ];
 
     if (integerInputs.some((value) => value < 0 || !Number.isInteger(value))) {
@@ -493,9 +553,12 @@ export default function HokutoPage() {
       return;
     }
 
+    const suikaTotal = weakSuika + strongSuika;
+    const rareRoleTotal = middleCherry + suikaTotal;
+
     if (hasRareRoleInput && rareRoleTotal > practiceGames) {
       resetResults();
-      setErrorMessage("中段チェリー+弱&強スイカ合算の回数は実践G数以下にしてください。");
+      setErrorMessage("中段チェリー・弱スイカ・強スイカの合計回数は実践G数以下にしてください。");
       return;
     }
 
@@ -517,24 +580,58 @@ export default function HokutoPage() {
       expectedYen: practiceGames * 3 * yenPerMedal * (setting.payoutRate - 1) - cashGapLoss
     }));
 
+    setProbabilityGroups([
+      {
+        title: "小役合算",
+        headerText: `${practiceGames}G`,
+        columns: [
+          buildDetailColumn(
+            "中段チェリー+弱&強スイカ合算",
+            "rareRoleTotal",
+            rareRoleTotal,
+            practiceGames,
+            hasRareRoleInput
+          ),
+          buildDetailColumn(
+            "弱&強スイカ合算",
+            "suikaTotal",
+            suikaTotal,
+            practiceGames,
+            hasSuikaInput
+          )
+        ]
+      },
+      {
+        title: "小役個別",
+        headerText: `${practiceGames}G`,
+        columns: [
+          buildDetailColumn(
+            "中段チェリー",
+            "middleCherryTotal",
+            middleCherry,
+            practiceGames,
+            hasMiddleCherryInput
+          ),
+          buildDetailColumn(
+            "弱スイカ",
+            "weakSuika",
+            weakSuika,
+            practiceGames,
+            hasWeakSuikaInput
+          ),
+          buildDetailColumn(
+            "強スイカ",
+            "strongSuikaTotal",
+            strongSuika,
+            practiceGames,
+            hasStrongSuikaInput
+          )
+        ]
+      }
+    ]);
+
     if (!hasRareRoleInput) {
       setOverallSettingRows(null);
-      setProbabilityGroups([
-        {
-          title: "小役",
-          headerText: `${practiceGames}G`,
-          columns: [
-            {
-              label: "中段チェリー+弱&強スイカ合算",
-              summaryText: "未入力",
-              values: settings.map((setting) => ({
-                label: setting.setting,
-                value: "-"
-              }))
-            }
-          ]
-        }
-      ]);
       setSettingExpectationTable({
         headerText: `${practiceGames}G`,
         payoutHeaderText: "公表値",
@@ -552,6 +649,7 @@ export default function HokutoPage() {
       return;
     }
 
+    // 総合推測は「中段チェリー+弱&強スイカ合算」をベースに計算する
     const probabilities = normalizeLogWeights(
       settingRates.map((setting) =>
         calculateLogBinomialProbability(rareRoleTotal, practiceGames, setting.rareRoleTotal)
@@ -564,23 +662,6 @@ export default function HokutoPage() {
         value: formatPercent(probabilities[index])
       }))
     );
-
-    setProbabilityGroups([
-      {
-        title: "小役",
-        headerText: `${practiceGames}G`,
-        columns: [
-          {
-            label: "中段チェリー+弱&強スイカ合算",
-            summaryText: `${rareRoleTotal} (${formatProbability(rareRoleTotal, practiceGames)})`,
-            values: settingRates.map((setting, index) => ({
-              label: setting.label,
-              value: formatPercent(probabilities[index])
-            }))
-          }
-        ]
-      }
-    ]);
 
     const expectationRows = settingExpectationValues.map((row, index) => {
       const probability = probabilities[index];
