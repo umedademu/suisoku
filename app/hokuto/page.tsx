@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   parseHokutoMyslotFields,
   parseHokutoMyslotTrophySummary
@@ -1225,6 +1225,248 @@ function HokutoMyslotInput({
   );
 }
 
+const ACTION_HISTORY_LIMIT = 50;
+const OPERATION_METER_DURATION_MS = 17_000;
+const OPERATION_METER_TICK_MS = 100;
+const OPERATION_METER_MINIMUM_GAP = 0.035;
+const OPERATION_METER_MAX_BLOCKS = 40;
+
+type HokutoBellCountKey =
+  | "normalNanameBell"
+  | "normalHeikoBell"
+  | "atNaviNanameBell"
+  | "atNaviHeikoBell"
+  | "atNoNaviNanameBell"
+  | "atNoNaviHeikoBell";
+
+type HokutoBellButtonTone =
+  | "rose"
+  | "coral"
+  | "crimson"
+  | "soft"
+  | "leaf"
+  | "deep";
+
+type HokutoOperationMeterTone = HokutoBellButtonTone | "white" | "gray";
+
+type HokutoOperationMeterBlock = {
+  id: number;
+  label: string;
+  progress: number;
+  tone: HokutoOperationMeterTone;
+};
+
+type HokutoBellCounterColumn = {
+  key: "naname" | "heiko";
+  title: string;
+  theme: "red" | "green";
+  minusPosition: "left" | "right";
+  buttons: ReadonlyArray<{
+    countKey: HokutoBellCountKey;
+    label: string;
+    tone: HokutoBellButtonTone;
+  }>;
+};
+
+const hokutoBellCounterColumns: readonly HokutoBellCounterColumn[] = [
+  {
+    key: "naname",
+    title: "斜めベル",
+    theme: "red",
+    minusPosition: "left",
+    buttons: [
+      { countKey: "normalNanameBell", label: "通常", tone: "rose" },
+      { countKey: "atNaviNanameBell", label: "ナビあり", tone: "coral" },
+      { countKey: "atNoNaviNanameBell", label: "ナビなし", tone: "crimson" }
+    ]
+  },
+  {
+    key: "heiko",
+    title: "平行ベル",
+    theme: "green",
+    minusPosition: "right",
+    buttons: [
+      { countKey: "normalHeikoBell", label: "通常", tone: "soft" },
+      { countKey: "atNaviHeikoBell", label: "ナビあり", tone: "leaf" },
+      { countKey: "atNoNaviHeikoBell", label: "ナビなし", tone: "deep" }
+    ]
+  }
+];
+
+function HokutoOperationMeter({
+  blocks
+}: {
+  blocks: HokutoOperationMeterBlock[];
+}) {
+  return (
+    <div
+      aria-label="直近のベルカウント操作を色付きブロックで確認する表示"
+      className="kabaneri-operation-meter"
+      role="img"
+    >
+      <div className="kabaneri-operation-meter-track" aria-hidden="true">
+        {blocks.map((block) => (
+          <span
+            className={`kabaneri-operation-meter-block kabaneri-operation-meter-block-${block.tone}`}
+            key={block.id}
+            style={{ right: `${block.progress * 100}%` }}
+            title={block.label}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function HokutoActionHistoryButton({
+  direction,
+  disabled,
+  onClick
+}: {
+  direction: "undo" | "redo";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const isUndo = direction === "undo";
+  const label = isUndo ? "元に戻す" : "やり直し";
+
+  return (
+    <button
+      aria-label={`${label}（直近のベル操作）`}
+      className="hokuto-bell-history-button character-action-history-button"
+      disabled={disabled}
+      type="button"
+      onClick={onClick}
+    >
+      <svg
+        aria-hidden="true"
+        className="character-action-history-icon"
+        focusable="false"
+        viewBox="0 0 24 24"
+      >
+        {isUndo ? (
+          <>
+            <path d="M9 6 4 11l5 5" />
+            <path d="M4 11h8.5A7.5 7.5 0 0 1 20 18.5" />
+          </>
+        ) : (
+          <>
+            <path d="m15 6 5 5-5 5" />
+            <path d="M20 11h-8.5A7.5 7.5 0 0 0 4 18.5" />
+          </>
+        )}
+      </svg>
+      <span className="character-action-history-label">{label}</span>
+    </button>
+  );
+}
+
+function HokutoBellCounter({
+  getCount,
+  onIncrement,
+  onDecrement,
+  operationMeterBlocks,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo
+}: {
+  getCount: (key: HokutoBellCountKey) => number;
+  onIncrement: (
+    key: HokutoBellCountKey,
+    tone: HokutoBellButtonTone,
+    label: string
+  ) => void;
+  onDecrement: (key: HokutoBellCountKey, label: string) => void;
+  operationMeterBlocks: HokutoOperationMeterBlock[];
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+}) {
+  return (
+    <section
+      aria-label="ベルカウンター"
+      className="input-group character-points-group"
+      data-copy-skip=""
+    >
+      <div className="hokuto-bell-counter-grid">
+        {hokutoBellCounterColumns.map((column) => (
+          <div className="character-point-column" key={column.key}>
+            <div className={`character-point-panel character-point-panel-${column.theme}`}>
+              <p className="hokuto-bell-column-heading">{column.title}</p>
+              <div className="character-point-button-grid">
+                {column.buttons.map((button) => {
+                  const count = getCount(button.countKey);
+                  const fullLabel = `${button.label} ${column.title}`;
+                  const decrementButton = (
+                    <button
+                      aria-label={`${fullLabel} 1回減らす`}
+                      className="character-point-minus-button"
+                      disabled={count <= 0}
+                      type="button"
+                      onClick={() => onDecrement(button.countKey, `${fullLabel} -1`)}
+                    >
+                      −
+                    </button>
+                  );
+                  const incrementButton = (
+                    <button
+                      aria-label={`${fullLabel} 1回加算（現在${count}回）`}
+                      className={`character-point-button character-point-button-${button.tone}`}
+                      type="button"
+                      onClick={() =>
+                        onIncrement(button.countKey, button.tone, `${fullLabel} +1`)
+                      }
+                    >
+                      <span className="character-point-button-name">{button.label}</span>
+                      <span className="character-point-button-stats">
+                        <span className="character-point-button-count">{count}</span>
+                      </span>
+                    </button>
+                  );
+
+                  return (
+                    <div
+                      className={`character-point-control character-point-control-minus-${column.minusPosition}`}
+                      key={button.countKey}
+                    >
+                      {column.minusPosition === "right" ? (
+                        <>
+                          {incrementButton}
+                          {decrementButton}
+                        </>
+                      ) : (
+                        <>
+                          {decrementButton}
+                          {incrementButton}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ))}
+        <HokutoOperationMeter blocks={operationMeterBlocks} />
+        <div className="hokuto-bell-history-actions">
+          <HokutoActionHistoryButton
+            direction="undo"
+            disabled={!canUndo}
+            onClick={onUndo}
+          />
+          <HokutoActionHistoryButton
+            direction="redo"
+            disabled={!canRedo}
+            onClick={onRedo}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function HokutoPage() {
   const [inputValues, setInputValues] = useState<Record<string, string>>(initialValues);
   const [errorMessage, setErrorMessage] = useState("");
@@ -1260,12 +1502,79 @@ export default function HokutoPage() {
     }> | null
   >(null);
   const [hasLoadedSavedValues, setHasLoadedSavedValues] = useState(false);
+  const [undoHistory, setUndoHistory] = useState<Array<Record<string, string>>>([]);
+  const [redoHistory, setRedoHistory] = useState<Array<Record<string, string>>>([]);
+  const [operationMeterBlocks, setOperationMeterBlocks] = useState<
+    HokutoOperationMeterBlock[]
+  >([]);
+  const operationMeterBlockIdRef = useRef(0);
+  const hasOperationMeterBlocks = operationMeterBlocks.length > 0;
+
+  useEffect(() => {
+    if (!hasOperationMeterBlocks) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      const progressIncrement =
+        OPERATION_METER_TICK_MS / OPERATION_METER_DURATION_MS;
+
+      setOperationMeterBlocks((current) =>
+        current
+          .map((block) => ({
+            ...block,
+            progress: block.progress + progressIncrement
+          }))
+          .filter((block) => block.progress <= 1.05)
+      );
+    }, OPERATION_METER_TICK_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [hasOperationMeterBlocks]);
 
   const resetResults = () => {
     setErrorMessage("");
     setSettingExpectationTable(null);
     setOverallSettingRows(null);
     setProbabilityGroups(null);
+  };
+
+  const clearActionHistory = () => {
+    setUndoHistory([]);
+    setRedoHistory([]);
+  };
+
+  const addOperationMeterBlock = (
+    tone: HokutoOperationMeterTone,
+    label: string
+  ) => {
+    operationMeterBlockIdRef.current += 1;
+    const nextBlock: HokutoOperationMeterBlock = {
+      id: operationMeterBlockIdRef.current,
+      label,
+      progress: 0,
+      tone
+    };
+
+    setOperationMeterBlocks((current) => {
+      const separatedBlocks = current
+        .filter((block) => block.progress <= 1.05)
+        .slice(-(OPERATION_METER_MAX_BLOCKS - 1));
+      let minimumProgress = OPERATION_METER_MINIMUM_GAP;
+
+      for (let index = separatedBlocks.length - 1; index >= 0; index -= 1) {
+        const block = separatedBlocks[index];
+        const separatedProgress = Math.max(block.progress, minimumProgress);
+
+        separatedBlocks[index] = {
+          ...block,
+          progress: separatedProgress
+        };
+        minimumProgress = separatedProgress + OPERATION_METER_MINIMUM_GAP;
+      }
+
+      return [...separatedBlocks, nextBlock];
+    });
   };
 
   const saveSlots = useSaveSlots({
@@ -1275,6 +1584,7 @@ export default function HokutoPage() {
     isReady: hasLoadedSavedValues,
     onLoad: (nextValues) => {
       setInputValues(nextValues);
+      clearActionHistory();
       resetResults();
     }
   });
@@ -1367,9 +1677,111 @@ export default function HokutoPage() {
       cashInvestmentValue > 0 && liveCashGapLoss > 0 ? formatLossYen(liveCashGapLoss) : ""
   };
 
+  const getBellCount = (key: HokutoBellCountKey) =>
+    Math.max(0, Math.floor(toNumber(inputValues[key] ?? "")));
+
+  const applyUndoableInputUpdate = (
+    updater: (current: Record<string, string>) => Record<string, string>
+  ) => {
+    const nextValues = updater(inputValues);
+
+    if (nextValues === inputValues) {
+      return false;
+    }
+
+    setUndoHistory((current) => [
+      ...current.slice(-(ACTION_HISTORY_LIMIT - 1)),
+      inputValues
+    ]);
+    setRedoHistory([]);
+    setInputValues(nextValues);
+    return true;
+  };
+
+  const handleBellIncrement = (
+    key: HokutoBellCountKey,
+    tone: HokutoBellButtonTone,
+    label: string
+  ) => {
+    const updated = applyUndoableInputUpdate((current) => {
+      const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
+
+      return {
+        ...current,
+        [key]: String(currentCount + 1)
+      };
+    });
+
+    if (updated) {
+      addOperationMeterBlock(tone, label);
+    }
+  };
+
+  const handleBellDecrement = (key: HokutoBellCountKey, label: string) => {
+    const updated = applyUndoableInputUpdate((current) => {
+      const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
+
+      if (currentCount <= 0) {
+        return current;
+      }
+
+      const nextCount = currentCount - 1;
+
+      return {
+        ...current,
+        [key]: nextCount > 0 ? String(nextCount) : ""
+      };
+    });
+
+    if (updated) {
+      addOperationMeterBlock("white", label);
+    }
+  };
+
+  const handleUndo = () => {
+    const previousValues = undoHistory[undoHistory.length - 1];
+
+    if (!previousValues) {
+      return;
+    }
+
+    setUndoHistory(undoHistory.slice(0, -1));
+    setRedoHistory((current) => [
+      ...current.slice(-(ACTION_HISTORY_LIMIT - 1)),
+      inputValues
+    ]);
+    setInputValues(previousValues);
+    addOperationMeterBlock("gray", "元に戻す");
+  };
+
+  const handleRedo = () => {
+    const nextValues = redoHistory[redoHistory.length - 1];
+
+    if (!nextValues) {
+      return;
+    }
+
+    setRedoHistory(redoHistory.slice(0, -1));
+    setUndoHistory((current) => [
+      ...current.slice(-(ACTION_HISTORY_LIMIT - 1)),
+      inputValues
+    ]);
+    setInputValues(nextValues);
+    addOperationMeterBlock("gray", "やり直し");
+  };
+
+  const handleDirectInputChange = (key: string, value: string) => {
+    clearActionHistory();
+    setInputValues((current) => ({
+      ...current,
+      [key]: value
+    }));
+  };
+
   const handleMyslotInputChange = (value: string) => {
     const parsed = parseHokutoMyslotFields(value);
 
+    clearActionHistory();
     setInputValues((current) => ({
       ...current,
       myslotText: value,
@@ -1388,7 +1800,13 @@ export default function HokutoPage() {
   };
 
   const handleClear = () => {
+    clearActionHistory();
     saveSlots.onClearCurrentData();
+  };
+
+  const handleClearAll = () => {
+    clearActionHistory();
+    saveSlots.onClearAllData();
   };
 
   const handleEstimate = (event: React.FormEvent<HTMLFormElement>) => {
@@ -1864,12 +2282,22 @@ export default function HokutoPage() {
         <MachinePageHeader
           title="スマスロ北斗の拳"
           onClear={handleClear}
-          onClearAll={saveSlots.onClearAllData}
+          onClearAll={handleClearAll}
         >
           <SaveSlotControls {...saveSlots} />
         </MachinePageHeader>
         <form className="input-form" noValidate onSubmit={handleEstimate}>
           <AutoEstimate inputValues={inputValues} isReady={hasLoadedSavedValues} />
+          <HokutoBellCounter
+            canRedo={redoHistory.length > 0}
+            canUndo={undoHistory.length > 0}
+            getCount={getBellCount}
+            onDecrement={handleBellDecrement}
+            onIncrement={handleBellIncrement}
+            onRedo={handleRedo}
+            onUndo={handleUndo}
+            operationMeterBlocks={operationMeterBlocks}
+          />
           {inputGroups.map((group, index) => (
             <section className="input-group" key={`${group.title}-${index}`}>
               <div className="group-title-row">
@@ -1882,10 +2310,7 @@ export default function HokutoPage() {
                   onChange={handleMyslotInputChange}
                   useTrophy={(inputValues.useTrophy ?? "1") !== "0"}
                   onUseTrophyChange={(checked) =>
-                    setInputValues((current) => ({
-                      ...current,
-                      useTrophy: checked ? "1" : "0"
-                    }))
+                    handleDirectInputChange("useTrophy", checked ? "1" : "0")
                   }
                 />
               ) : group.kind === "fields" ? (
@@ -1904,10 +2329,7 @@ export default function HokutoPage() {
                             placeholder={fieldPlaceholders[field.key] || undefined}
                             value={inputValues[field.key] ?? ""}
                             onChange={(event) =>
-                              setInputValues((current) => ({
-                                ...current,
-                                [field.key]: event.target.value
-                              }))
+                              handleDirectInputChange(field.key, event.target.value)
                             }
                           />
                           {field.unit ? <span className="input-unit">{field.unit}</span> : null}
@@ -1936,10 +2358,7 @@ export default function HokutoPage() {
                             step="1"
                             value={inputValues[group.trialField.key] ?? ""}
                             onChange={(event) =>
-                              setInputValues((current) => ({
-                                ...current,
-                                [group.trialField.key]: event.target.value
-                              }))
+                              handleDirectInputChange(group.trialField.key, event.target.value)
                             }
                           />
                           {group.trialField.unit ? (
@@ -1969,10 +2388,7 @@ export default function HokutoPage() {
                               step="1"
                               value={inputValues[field.key] ?? ""}
                               onChange={(event) =>
-                                setInputValues((current) => ({
-                                  ...current,
-                                  [field.key]: event.target.value
-                                }))
+                                handleDirectInputChange(field.key, event.target.value)
                               }
                             />
                             {field.unit ? <span className="input-unit">{field.unit}</span> : null}

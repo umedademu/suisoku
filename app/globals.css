@@ -822,6 +822,77 @@ a {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.hokuto-bell-counter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.hokuto-bell-counter-grid .character-point-button {
+  touch-action: manipulation;
+}
+
+.hokuto-bell-column-heading {
+  margin: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 5px 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.character-point-panel-red .hokuto-bell-column-heading {
+  border: 1px solid rgba(151, 50, 50, 0.2);
+  color: #842626;
+}
+
+.character-point-panel-green .hokuto-bell-column-heading {
+  border: 1px solid rgba(42, 112, 51, 0.2);
+  color: #205d2a;
+}
+
+.hokuto-bell-history-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hokuto-bell-history-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid #5c6268;
+  border-radius: 12px;
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  padding: 6px 10px;
+  touch-action: manipulation;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.hokuto-bell-history-button .character-action-history-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.hokuto-bell-history-button .character-action-history-label {
+  font-size: 0.76rem;
+}
+
+.hokuto-bell-history-button:disabled {
+  opacity: 0.48;
+}
+
 .kabaneri-operation-meter {
   grid-column: 1 / -1;
   min-width: 0;
@@ -3201,6 +3272,19 @@ a {
     --character-point-column-gap: 5px;
     --character-point-panel-inset: 7px;
     --character-light-rate-total-width: 80px;
+  }
+
+  .hokuto-bell-counter-grid {
+    gap: 5px;
+  }
+
+  .hokuto-bell-column-heading {
+    font-size: 0.7rem;
+    padding: 4px;
+  }
+
+  .hokuto-bell-history-actions {
+    gap: 5px;
   }
 
   .character-light-rate-total-value {
