@@ -2886,12 +2886,12 @@ a {
 
 .result-item-inline {
   display: flex;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: 8px;
 }
 
 .result-item-inline .result-value {
-  text-align: left;
+  text-align: right;
 }
 
 .table-wrap {
@@ -3480,7 +3480,16 @@ a {
     gap: 4px;
   }
 
+  .result-item-inline {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
   .result-value {
     text-align: left;
+  }
+
+  .result-item-inline .result-value {
+    text-align: right;
   }
 }
