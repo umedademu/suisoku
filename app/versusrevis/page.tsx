@@ -1704,9 +1704,7 @@ export default function VersusRevisPage() {
                 </div>
               ) : null}
             </>
-          ) : (
-            <p className="result-placeholder">推測に使うデータを入力すると結果が自動更新されます。</p>
-          )}
+          ) : null}
         </section>
         <section className="spec-group-wrap">
           {specGroups.map((group) => (

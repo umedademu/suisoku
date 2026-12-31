@@ -3781,9 +3781,7 @@ export default function Kabaneri2Page() {
                 ))}
               </div>
             </>
-          ) : (
-            <p className="result-placeholder">推測に使うデータを入力すると結果が自動更新されます。</p>
-          )}
+          ) : null}
         </section>
 
         <section className="spec-group-wrap">
