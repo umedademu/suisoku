@@ -5,6 +5,22 @@ import { SaveSlotControls, useSaveSlots } from "../save-slots";
 import { AutoEstimate, MachinePageHeader } from "../machine-page-controls";
 import { MachineDataCopyButton } from "../machine-data-copy";
 
+// 設定1と設定6の出現率から、設定1・2・4・5・6の5段階を均等割り振りする
+function interpolateLinearRate(minRate: number, maxRate: number, stepIndex: number) {
+  return minRate + ((maxRate - minRate) * stepIndex) / 4;
+}
+
+const AT_NO_NAVI_NANAME_MIN_RATE = 1 / 170;
+const AT_NO_NAVI_NANAME_MAX_RATE = 1 / 105;
+const AT_NO_NAVI_HEIKO_MIN_RATE = 1 / 400;
+const AT_NO_NAVI_HEIKO_MAX_RATE = 1 / 210;
+const AT_NO_NAVI_RATIO_MIN_RATE = 1 / 3.4; // 2.4:1
+const AT_NO_NAVI_RATIO_MAX_RATE = 1 / 3; // 2.0:1
+
+function formatSingleDecimalDenominator(rate: number) {
+  return `1/${(1 / rate).toFixed(1)}`;
+}
+
 const settings = [
   {
     setting: "設定1",
@@ -22,6 +38,22 @@ const settings = [
     normalBellRatioText: "10.00:1",
     normalHeikoBellPercent: "9.09%",
     normalHeikoBellRate: 32 / 352,
+    atNoNaviNanameRate: interpolateLinearRate(
+      AT_NO_NAVI_NANAME_MIN_RATE,
+      AT_NO_NAVI_NANAME_MAX_RATE,
+      0
+    ),
+    atNoNaviHeikoRate: interpolateLinearRate(
+      AT_NO_NAVI_HEIKO_MIN_RATE,
+      AT_NO_NAVI_HEIKO_MAX_RATE,
+      0
+    ),
+    atNoNaviHeikoRatioRate: interpolateLinearRate(
+      AT_NO_NAVI_RATIO_MIN_RATE,
+      AT_NO_NAVI_RATIO_MAX_RATE,
+      0
+    ),
+    atNoNaviRatioText: "2.40:1",
     voiceNo1gShin: "5.65%",
     voiceNo1gSouther: "5.04%",
     voiceNo1gJagi: "3.36%",
@@ -47,6 +79,22 @@ const settings = [
     normalBellRatioText: "9.06:1",
     normalHeikoBellPercent: "9.94%",
     normalHeikoBellRate: 35 / 352,
+    atNoNaviNanameRate: interpolateLinearRate(
+      AT_NO_NAVI_NANAME_MIN_RATE,
+      AT_NO_NAVI_NANAME_MAX_RATE,
+      1
+    ),
+    atNoNaviHeikoRate: interpolateLinearRate(
+      AT_NO_NAVI_HEIKO_MIN_RATE,
+      AT_NO_NAVI_HEIKO_MAX_RATE,
+      1
+    ),
+    atNoNaviHeikoRatioRate: interpolateLinearRate(
+      AT_NO_NAVI_RATIO_MIN_RATE,
+      AT_NO_NAVI_RATIO_MAX_RATE,
+      1
+    ),
+    atNoNaviRatioText: "2.29:1",
     voiceNo1gShin: "6.10%",
     voiceNo1gSouther: "5.34%",
     voiceNo1gJagi: "3.81%",
@@ -72,6 +120,22 @@ const settings = [
     normalBellRatioText: "8.26:1",
     normalHeikoBellPercent: "10.80%",
     normalHeikoBellRate: 38 / 352,
+    atNoNaviNanameRate: interpolateLinearRate(
+      AT_NO_NAVI_NANAME_MIN_RATE,
+      AT_NO_NAVI_NANAME_MAX_RATE,
+      2
+    ),
+    atNoNaviHeikoRate: interpolateLinearRate(
+      AT_NO_NAVI_HEIKO_MIN_RATE,
+      AT_NO_NAVI_HEIKO_MAX_RATE,
+      2
+    ),
+    atNoNaviHeikoRatioRate: interpolateLinearRate(
+      AT_NO_NAVI_RATIO_MIN_RATE,
+      AT_NO_NAVI_RATIO_MAX_RATE,
+      2
+    ),
+    atNoNaviRatioText: "2.19:1",
     voiceNo1gShin: "6.26%",
     voiceNo1gSouther: "6.26%",
     voiceNo1gJagi: "6.26%",
@@ -97,6 +161,22 @@ const settings = [
     normalBellRatioText: "7.59:1",
     normalHeikoBellPercent: "11.65%",
     normalHeikoBellRate: 41 / 352,
+    atNoNaviNanameRate: interpolateLinearRate(
+      AT_NO_NAVI_NANAME_MIN_RATE,
+      AT_NO_NAVI_NANAME_MAX_RATE,
+      3
+    ),
+    atNoNaviHeikoRate: interpolateLinearRate(
+      AT_NO_NAVI_HEIKO_MIN_RATE,
+      AT_NO_NAVI_HEIKO_MAX_RATE,
+      3
+    ),
+    atNoNaviHeikoRatioRate: interpolateLinearRate(
+      AT_NO_NAVI_RATIO_MIN_RATE,
+      AT_NO_NAVI_RATIO_MAX_RATE,
+      3
+    ),
+    atNoNaviRatioText: "2.09:1",
     voiceNo1gShin: "6.71%",
     voiceNo1gSouther: "6.71%",
     voiceNo1gJagi: "6.71%",
@@ -122,6 +202,22 @@ const settings = [
     normalBellRatioText: "7.00:1",
     normalHeikoBellPercent: "12.50%",
     normalHeikoBellRate: 44 / 352,
+    atNoNaviNanameRate: interpolateLinearRate(
+      AT_NO_NAVI_NANAME_MIN_RATE,
+      AT_NO_NAVI_NANAME_MAX_RATE,
+      4
+    ),
+    atNoNaviHeikoRate: interpolateLinearRate(
+      AT_NO_NAVI_HEIKO_MIN_RATE,
+      AT_NO_NAVI_HEIKO_MAX_RATE,
+      4
+    ),
+    atNoNaviHeikoRatioRate: interpolateLinearRate(
+      AT_NO_NAVI_RATIO_MIN_RATE,
+      AT_NO_NAVI_RATIO_MAX_RATE,
+      4
+    ),
+    atNoNaviRatioText: "2.00:1",
     voiceNo1gShin: "7.17%",
     voiceNo1gSouther: "7.17%",
     voiceNo1gJagi: "7.17%",
@@ -133,7 +229,16 @@ const settings = [
   }
 ] as const;
 
-type HokutoSetting = (typeof settings)[number];
+const settingsDisplay = settings.map((setting) => ({
+  ...setting,
+  atNoNaviNanameText: formatSingleDecimalDenominator(setting.atNoNaviNanameRate),
+  atNoNaviHeikoText: formatSingleDecimalDenominator(setting.atNoNaviHeikoRate),
+  atNoNaviTotalText: formatSingleDecimalDenominator(
+    setting.atNoNaviNanameRate + setting.atNoNaviHeikoRate
+  )
+}));
+
+type HokutoSettingDisplay = (typeof settingsDisplay)[number];
 
 type InputField = {
   key: string;
@@ -164,13 +269,21 @@ type InputGroup = StandardInputGroup | TrialInputGroup;
 const inputGroups: InputGroup[] = [
   {
     kind: "fields",
-    title: "開始前",
-    fields: [{ key: "beforeGames", label: "G数" }]
+    title: "総G数",
+    note: "実践G数を小役・期待値に使用",
+    fields: [
+      { key: "beforeGames", label: "開始前" },
+      { key: "currentGames", label: "現在" }
+    ]
   },
   {
     kind: "fields",
-    title: "現在",
-    fields: [{ key: "currentGames", label: "G数" }]
+    title: "実践G数内訳",
+    note: "AT中G数をナビ無しベルに使用",
+    fields: [
+      { key: "normalGames", label: "通常時G数" },
+      { key: "atGames", label: "AT中G数" }
+    ]
   },
   {
     kind: "fields",
@@ -190,6 +303,15 @@ const inputGroups: InputGroup[] = [
     fields: [
       { key: "normalNanameBell", label: "斜めベル" },
       { key: "normalHeikoBell", label: "平行ベル" }
+    ]
+  },
+  {
+    kind: "fields",
+    title: "AT中ナビ無しベル",
+    note: "AT中G数で出現率・未入力時は比率",
+    fields: [
+      { key: "atNoNaviNanameBell", label: "斜めベル" },
+      { key: "atNoNaviHeikoBell", label: "平行ベル" }
     ]
   },
   {
@@ -274,7 +396,7 @@ const STORAGE_KEY = "suisoku-hokuto-inputs";
 
 const specGroups: ReadonlyArray<{
   title: string;
-  columns: ReadonlyArray<{ label: string; key: keyof HokutoSetting }>;
+  columns: ReadonlyArray<{ label: string; key: keyof HokutoSettingDisplay }>;
 }> = [
   {
     title: "基本スペック",
@@ -315,6 +437,15 @@ const specGroups: ReadonlyArray<{
     ]
   },
   {
+    title: "AT中ナビ無しベル(推測値)",
+    columns: [
+      { label: "斜め", key: "atNoNaviNanameText" },
+      { label: "平行", key: "atNoNaviHeikoText" },
+      { label: "合算", key: "atNoNaviTotalText" },
+      { label: "斜め:平行", key: "atNoNaviRatioText" }
+    ]
+  },
+  {
     title: "ボイス出現率(1G連非当選時)",
     columns: [
       { label: "シン(弱)", key: "voiceNo1gShin" },
@@ -341,6 +472,9 @@ type DetailMetricKey =
   | "weakSuika"
   | "strongSuikaTotal"
   | "reachEye"
+  | "atNoNaviNanameRate"
+  | "atNoNaviHeikoRate"
+  | "atNoNaviTotalRate"
   | "voiceNo1gShin"
   | "voiceNo1gSouther"
   | "voiceNo1gJagi"
@@ -414,6 +548,10 @@ const settingRates = settings.map((setting) => ({
   strongSuikaTotal: parseRate(setting.strongSuikaTotal),
   reachEye: parseRate(setting.reachEye),
   normalHeikoBellRate: setting.normalHeikoBellRate,
+  atNoNaviNanameRate: setting.atNoNaviNanameRate,
+  atNoNaviHeikoRate: setting.atNoNaviHeikoRate,
+  atNoNaviTotalRate: setting.atNoNaviNanameRate + setting.atNoNaviHeikoRate,
+  atNoNaviHeikoRatioRate: setting.atNoNaviHeikoRatioRate,
   voiceNo1gShin: parsePayoutRate(setting.voiceNo1gShin),
   voiceNo1gSouther: parsePayoutRate(setting.voiceNo1gSouther),
   voiceNo1gJagi: parsePayoutRate(setting.voiceNo1gJagi),
@@ -535,7 +673,7 @@ function calculateLogBinomialProbability(
   );
 }
 
-// 1回のボイス抽選で排反に出現する各示唆キャラとその他（デフォルト等）を多項分布で評価する
+// 1回の抽選で排反に出現する各項目と残り（その他）を多項分布で評価する
 function calculateLogMultinomialProbability(
   counts: number[],
   probabilities: number[],
@@ -692,8 +830,7 @@ function buildNormalBellGroupDetail(
       calculateLogBinomialProbability(heikoCount, totalCount, setting.normalHeikoBellRate)
     )
   );
-  const ratioPart =
-    heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1 / ` : "";
+  const ratioPart = heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1 / ` : "";
   const summaryText = `斜め${nanameCount}・平行${heikoCount} (${ratioPart}${formatOccurrencePercent(
     heikoCount,
     totalCount
@@ -709,6 +846,151 @@ function buildNormalBellGroupDetail(
         values: settingRates.map((setting, index) => ({
           label: setting.label,
           value: formatPercent(probabilities[index])
+        }))
+      }
+    ]
+  };
+}
+
+function buildAtNoNaviBellGroupDetail({
+  hasEffectiveAtGames,
+  effectiveAtGames,
+  nanameCount,
+  heikoCount,
+  hasNanameInput,
+  hasHeikoInput
+}: {
+  hasEffectiveAtGames: boolean;
+  effectiveAtGames: number;
+  nanameCount: number;
+  heikoCount: number;
+  hasNanameInput: boolean;
+  hasHeikoInput: boolean;
+}) {
+  const totalCount = nanameCount + heikoCount;
+  const hasBothInputs = hasNanameInput && hasHeikoInput;
+
+  if (hasEffectiveAtGames && effectiveAtGames > 0) {
+    const ratioColumn =
+      hasBothInputs && totalCount > 0
+        ? {
+            label: "斜め:平行",
+            summaryText: `${
+              heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1` : `${nanameCount}:0`
+            } (${formatOccurrencePercent(heikoCount, totalCount)})`,
+            values: normalizeLogWeights(
+              settingRates.map((setting) =>
+                calculateLogBinomialProbability(
+                  heikoCount,
+                  totalCount,
+                  setting.atNoNaviHeikoRatioRate
+                )
+              )
+            ).map((probability, index) => ({
+              label: settingRates[index].label,
+              value: formatPercent(probability)
+            }))
+          }
+        : {
+            label: "斜め:平行",
+            summaryText: "未入力",
+            values: settings.map((setting) => ({
+              label: setting.setting,
+              value: "-"
+            }))
+          };
+
+    return {
+      title: "AT中ナビ無しベル",
+      headerText: `AT中 ${effectiveAtGames}G`,
+      columns: [
+        buildDetailColumn(
+          "斜め",
+          "atNoNaviNanameRate",
+          nanameCount,
+          effectiveAtGames,
+          hasNanameInput
+        ),
+        buildDetailColumn(
+          "平行",
+          "atNoNaviHeikoRate",
+          heikoCount,
+          effectiveAtGames,
+          hasHeikoInput
+        ),
+        buildDetailColumn(
+          "合算",
+          "atNoNaviTotalRate",
+          totalCount,
+          effectiveAtGames,
+          hasBothInputs
+        ),
+        ratioColumn
+      ]
+    };
+  }
+
+  if (!hasEffectiveAtGames && hasBothInputs && totalCount > 0) {
+    const probabilities = normalizeLogWeights(
+      settingRates.map((setting) =>
+        calculateLogBinomialProbability(heikoCount, totalCount, setting.atNoNaviHeikoRatioRate)
+      )
+    );
+    const ratioPart = heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1 / ` : "";
+
+    return {
+      title: "AT中ナビ無しベル",
+      headerText: `比率 ${totalCount}回`,
+      columns: [
+        {
+          label: "斜め:平行",
+          summaryText: `斜め${nanameCount}・平行${heikoCount} (${ratioPart}${formatOccurrencePercent(
+            heikoCount,
+            totalCount
+          )})`,
+          values: settingRates.map((setting, index) => ({
+            label: setting.label,
+            value: formatPercent(probabilities[index])
+          }))
+        }
+      ]
+    };
+  }
+
+  return {
+    title: "AT中ナビ無しベル",
+    headerText: "AT中 0G",
+    columns: [
+      {
+        label: "斜め",
+        summaryText: "未入力",
+        values: settings.map((setting) => ({
+          label: setting.setting,
+          value: "-"
+        }))
+      },
+      {
+        label: "平行",
+        summaryText: "未入力",
+        values: settings.map((setting) => ({
+          label: setting.setting,
+          value: "-"
+        }))
+      },
+      {
+        label: "合算",
+        summaryText: "未入力",
+        values: settings.map((setting) => ({
+          label: setting.setting,
+          value: "-"
+        }))
+      },
+      {
+        label: "斜め:平行",
+        summaryText: "未入力",
+        values: settings.map((setting) => ({
+          label: setting.setting,
+          value: "-"
         }))
       }
     ]
@@ -861,6 +1143,47 @@ export default function HokutoPage() {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(inputValues));
   }, [hasLoadedSavedValues, inputValues]);
 
+  // 総G数・通常時G数・AT中G数のうち2つが揃っていれば、未入力の1つを自動補完の目安として薄く表示する
+  const liveBeforeGames = toNumber(inputValues.beforeGames ?? "");
+  const liveCurrentGamesRaw = inputValues.currentGames ?? "";
+  const liveNormalGamesRaw = inputValues.normalGames ?? "";
+  const liveAtGamesRaw = inputValues.atGames ?? "";
+  const liveHasCurrentGames = liveCurrentGamesRaw.trim() !== "";
+  const liveHasNormalGames = liveNormalGamesRaw.trim() !== "";
+  const liveHasAtGames = liveAtGamesRaw.trim() !== "";
+  const livePracticeGamesFromTotal = liveHasCurrentGames
+    ? toNumber(liveCurrentGamesRaw) - liveBeforeGames
+    : 0;
+  const liveNormalGames = toNumber(liveNormalGamesRaw);
+  const liveAtGames = toNumber(liveAtGamesRaw);
+  const fieldPlaceholders: Record<string, string> = {
+    currentGames:
+      !liveHasCurrentGames &&
+      liveHasNormalGames &&
+      liveHasAtGames &&
+      liveNormalGames >= 0 &&
+      liveAtGames >= 0 &&
+      liveNormalGames + liveAtGames > 0
+        ? String(liveBeforeGames + liveNormalGames + liveAtGames)
+        : "",
+    normalGames:
+      !liveHasNormalGames &&
+      livePracticeGamesFromTotal > 0 &&
+      liveHasAtGames &&
+      liveAtGames >= 0 &&
+      livePracticeGamesFromTotal >= liveAtGames
+        ? String(livePracticeGamesFromTotal - liveAtGames)
+        : "",
+    atGames:
+      !liveHasAtGames &&
+      livePracticeGamesFromTotal > 0 &&
+      liveHasNormalGames &&
+      liveNormalGames >= 0 &&
+      livePracticeGamesFromTotal >= liveNormalGames
+        ? String(livePracticeGamesFromTotal - liveNormalGames)
+        : ""
+  };
+
   const medalRentValue = toNumber(inputValues.medalRent ?? "");
   const exchangeRateValue = toNumber(inputValues.exchangeRate ?? "");
   const cashInvestmentValue = Math.max(0, toNumber(inputValues.cashInvestment ?? ""));
@@ -886,21 +1209,31 @@ export default function HokutoPage() {
 
     const beforeGamesRaw = inputValues.beforeGames ?? "";
     const currentGamesRaw = inputValues.currentGames ?? "";
+    const normalGamesRaw = inputValues.normalGames ?? "";
+    const atGamesRaw = inputValues.atGames ?? "";
     const middleCherryRaw = inputValues.middleCherry ?? "";
     const weakSuikaRaw = inputValues.weakSuika ?? "";
     const strongSuikaRaw = inputValues.strongSuika ?? "";
     const reachEyeRaw = inputValues.reachEye ?? "";
     const normalNanameBellRaw = inputValues.normalNanameBell ?? "";
     const normalHeikoBellRaw = inputValues.normalHeikoBell ?? "";
+    const atNoNaviNanameBellRaw = inputValues.atNoNaviNanameBell ?? "";
+    const atNoNaviHeikoBellRaw = inputValues.atNoNaviHeikoBell ?? "";
+
     const hasBeforeGamesInput = beforeGamesRaw.trim() !== "";
     const hasCurrentGamesInput = currentGamesRaw.trim() !== "";
+    const hasNormalGamesInput = normalGamesRaw.trim() !== "";
+    const hasAtGamesInput = atGamesRaw.trim() !== "";
     const hasMiddleCherryInput = middleCherryRaw.trim() !== "";
     const hasWeakSuikaInput = weakSuikaRaw.trim() !== "";
     const hasStrongSuikaInput = strongSuikaRaw.trim() !== "";
     const hasReachEyeInput = reachEyeRaw.trim() !== "";
     const hasNormalNanameBellInput = normalNanameBellRaw.trim() !== "";
     const hasNormalHeikoBellInput = normalHeikoBellRaw.trim() !== "";
+    const hasAtNoNaviNanameBellInput = atNoNaviNanameBellRaw.trim() !== "";
+    const hasAtNoNaviHeikoBellInput = atNoNaviHeikoBellRaw.trim() !== "";
     const hasAnyNormalBellInput = hasNormalNanameBellInput || hasNormalHeikoBellInput;
+    const hasAnyAtNoNaviBellInput = hasAtNoNaviNanameBellInput || hasAtNoNaviHeikoBellInput;
     const hasSuikaInput = hasWeakSuikaInput || hasStrongSuikaInput;
     const hasRareRoleInput = hasMiddleCherryInput || hasSuikaInput;
 
@@ -930,29 +1263,44 @@ export default function HokutoPage() {
     );
     const hasValidVoiceInput = voiceInputs.some((voice) => voice.hasValidTrials);
 
-    if (!hasCurrentGamesInput && !hasAnyVoiceInput && !hasAnyNormalBellInput) {
+    if (
+      !hasCurrentGamesInput &&
+      !hasNormalGamesInput &&
+      !hasAtGamesInput &&
+      !hasAnyVoiceInput &&
+      !hasAnyNormalBellInput &&
+      !hasAnyAtNoNaviBellInput
+    ) {
       resetResults();
       return;
     }
 
     const beforeGames = toNumber(beforeGamesRaw);
     const currentGames = toNumber(currentGamesRaw);
+    const normalGames = toNumber(normalGamesRaw);
+    const atGames = toNumber(atGamesRaw);
     const middleCherry = toNumber(middleCherryRaw);
     const weakSuika = toNumber(weakSuikaRaw);
     const strongSuika = toNumber(strongSuikaRaw);
     const reachEye = toNumber(reachEyeRaw);
     const normalNanameBell = toNumber(normalNanameBellRaw);
     const normalHeikoBell = toNumber(normalHeikoBellRaw);
+    const atNoNaviNanameBell = toNumber(atNoNaviNanameBellRaw);
+    const atNoNaviHeikoBell = toNumber(atNoNaviHeikoBellRaw);
 
     const integerInputs = [
       ...(hasBeforeGamesInput ? [beforeGames] : []),
       ...(hasCurrentGamesInput ? [currentGames] : []),
+      ...(hasNormalGamesInput ? [normalGames] : []),
+      ...(hasAtGamesInput ? [atGames] : []),
       ...(hasMiddleCherryInput ? [middleCherry] : []),
       ...(hasWeakSuikaInput ? [weakSuika] : []),
       ...(hasStrongSuikaInput ? [strongSuika] : []),
       ...(hasReachEyeInput ? [reachEye] : []),
       ...(hasNormalNanameBellInput ? [normalNanameBell] : []),
       ...(hasNormalHeikoBellInput ? [normalHeikoBell] : []),
+      ...(hasAtNoNaviNanameBellInput ? [atNoNaviNanameBell] : []),
+      ...(hasAtNoNaviHeikoBellInput ? [atNoNaviHeikoBell] : []),
       ...voiceInputs.flatMap((voice) => [
         ...(voice.hasTrialsInput ? [voice.trials] : []),
         ...voice.counts.filter((_, index) => voice.itemRaws[index].trim() !== "")
@@ -979,40 +1327,112 @@ export default function HokutoPage() {
       }
     }
 
-    const practiceGames = hasCurrentGamesInput ? currentGames - beforeGames : 0;
+    // 実践総G数・AT中G数の確定（未入力の1項目を他2項目から補完）
+    const practiceGamesFromTotal = hasCurrentGamesInput ? currentGames - beforeGames : 0;
 
-    if (hasCurrentGamesInput && practiceGames <= 0) {
+    if (hasCurrentGamesInput && practiceGamesFromTotal <= 0) {
       resetResults();
       setErrorMessage("現在のG数は開始前のG数より大きい値を入力してください。");
       return;
     }
 
+    if (hasCurrentGamesInput && hasNormalGamesInput && normalGames > practiceGamesFromTotal) {
+      resetResults();
+      setErrorMessage("通常時G数は実践総G数以下にしてください。");
+      return;
+    }
+
+    if (hasCurrentGamesInput && hasAtGamesInput && atGames > practiceGamesFromTotal) {
+      resetResults();
+      setErrorMessage("AT中G数は実践総G数以下にしてください。");
+      return;
+    }
+
+    if (
+      hasCurrentGamesInput &&
+      hasNormalGamesInput &&
+      hasAtGamesInput &&
+      normalGames + atGames > practiceGamesFromTotal
+    ) {
+      resetResults();
+      setErrorMessage("通常時G数とAT中G数の合計は実践総G数以下にしてください。");
+      return;
+    }
+
+    const hasEffectivePracticeGames =
+      hasCurrentGamesInput || (hasNormalGamesInput && hasAtGamesInput && normalGames + atGames > 0);
+    const effectivePracticeGames = hasCurrentGamesInput
+      ? practiceGamesFromTotal
+      : hasNormalGamesInput && hasAtGamesInput
+        ? normalGames + atGames
+        : 0;
+
+    const hasEffectiveAtGames =
+      hasAtGamesInput || (hasCurrentGamesInput && hasNormalGamesInput);
+    const effectiveAtGames = hasAtGamesInput
+      ? atGames
+      : hasCurrentGamesInput && hasNormalGamesInput
+        ? Math.max(0, practiceGamesFromTotal - normalGames)
+        : 0;
+
     const suikaTotal = weakSuika + strongSuika;
     const rareRoleTotal = middleCherry + suikaTotal;
     const normalBellTotal = normalNanameBell + normalHeikoBell;
+    const atNoNaviBellTotal = atNoNaviNanameBell + atNoNaviHeikoBell;
 
-    if (hasCurrentGamesInput && hasRareRoleInput && rareRoleTotal > practiceGames) {
+    if (hasEffectivePracticeGames && hasRareRoleInput && rareRoleTotal > effectivePracticeGames) {
       resetResults();
       setErrorMessage("中段チェリー・弱スイカ・強スイカの合計回数は実践G数以下にしてください。");
       return;
     }
 
-    if (hasCurrentGamesInput && hasReachEyeInput && reachEye > practiceGames) {
+    if (hasEffectivePracticeGames && hasReachEyeInput && reachEye > effectivePracticeGames) {
       resetResults();
       setErrorMessage("リーチ目の回数は実践G数以下にしてください。");
       return;
     }
 
-    const hasValidRareRoleInput = hasCurrentGamesInput && hasRareRoleInput;
-    const hasValidReachEyeInput = hasCurrentGamesInput && hasReachEyeInput;
+    if (hasEffectiveAtGames && hasAnyAtNoNaviBellInput) {
+      if (
+        hasAtNoNaviNanameBellInput &&
+        hasAtNoNaviHeikoBellInput &&
+        atNoNaviBellTotal > effectiveAtGames
+      ) {
+        resetResults();
+        setErrorMessage("AT中ナビ無しベルの合計回数はAT中G数以下にしてください。");
+        return;
+      }
+
+      if (
+        (hasAtNoNaviNanameBellInput && atNoNaviNanameBell > effectiveAtGames) ||
+        (hasAtNoNaviHeikoBellInput && atNoNaviHeikoBell > effectiveAtGames)
+      ) {
+        resetResults();
+        setErrorMessage("AT中ナビ無しベルの回数はAT中G数以下にしてください。");
+        return;
+      }
+    }
+
+    const hasValidRareRoleInput = hasEffectivePracticeGames && hasRareRoleInput;
+    const hasValidReachEyeInput = hasEffectivePracticeGames && hasReachEyeInput;
     const hasValidNormalBellInput = hasAnyNormalBellInput && normalBellTotal > 0;
+    const hasValidAtNoNaviBellByGames =
+      hasEffectiveAtGames && effectiveAtGames > 0 && hasAnyAtNoNaviBellInput;
+    const hasValidAtNoNaviBellByRatio =
+      !hasEffectiveAtGames &&
+      hasAtNoNaviNanameBellInput &&
+      hasAtNoNaviHeikoBellInput &&
+      atNoNaviBellTotal > 0;
+    const hasValidAtNoNaviBellInput =
+      hasValidAtNoNaviBellByGames || hasValidAtNoNaviBellByRatio;
     const hasAnyEstimateInput =
       hasValidRareRoleInput ||
       hasValidReachEyeInput ||
       hasValidNormalBellInput ||
+      hasValidAtNoNaviBellInput ||
       hasValidVoiceInput;
 
-    if (!hasCurrentGamesInput && !hasValidVoiceInput && !hasValidNormalBellInput) {
+    if (!hasEffectivePracticeGames && !hasAnyEstimateInput) {
       resetResults();
       return;
     }
@@ -1032,65 +1452,74 @@ export default function HokutoPage() {
       label: setting.label,
       payoutRate: setting.payoutRate,
       payoutText: setting.payoutText,
-      expectedYen: practiceGames * 3 * yenPerMedal * (setting.payoutRate - 1) - cashGapLoss
+      expectedYen:
+        effectivePracticeGames * 3 * yenPerMedal * (setting.payoutRate - 1) - cashGapLoss
     }));
 
     setProbabilityGroups([
       {
         title: "小役合算",
-        headerText: `${practiceGames}G`,
+        headerText: `${effectivePracticeGames}G`,
         columns: [
           buildDetailColumn(
             "中段チェリー+弱&強スイカ合算",
             "rareRoleTotal",
             rareRoleTotal,
-            practiceGames,
+            effectivePracticeGames,
             hasValidRareRoleInput
           ),
           buildDetailColumn(
             "弱&強スイカ合算",
             "suikaTotal",
             suikaTotal,
-            practiceGames,
-            hasCurrentGamesInput && hasSuikaInput
+            effectivePracticeGames,
+            hasEffectivePracticeGames && hasSuikaInput
           )
         ]
       },
       {
         title: "小役個別",
-        headerText: `${practiceGames}G`,
+        headerText: `${effectivePracticeGames}G`,
         columns: [
           buildDetailColumn(
             "中段チェリー",
             "middleCherryTotal",
             middleCherry,
-            practiceGames,
-            hasCurrentGamesInput && hasMiddleCherryInput
+            effectivePracticeGames,
+            hasEffectivePracticeGames && hasMiddleCherryInput
           ),
           buildDetailColumn(
             "弱スイカ",
             "weakSuika",
             weakSuika,
-            practiceGames,
-            hasCurrentGamesInput && hasWeakSuikaInput
+            effectivePracticeGames,
+            hasEffectivePracticeGames && hasWeakSuikaInput
           ),
           buildDetailColumn(
             "強スイカ",
             "strongSuikaTotal",
             strongSuika,
-            practiceGames,
-            hasCurrentGamesInput && hasStrongSuikaInput
+            effectivePracticeGames,
+            hasEffectivePracticeGames && hasStrongSuikaInput
           ),
           buildDetailColumn(
             "リーチ目",
             "reachEye",
             reachEye,
-            practiceGames,
+            effectivePracticeGames,
             hasValidReachEyeInput
           )
         ]
       },
       buildNormalBellGroupDetail(normalNanameBell, normalHeikoBell, hasValidNormalBellInput),
+      buildAtNoNaviBellGroupDetail({
+        hasEffectiveAtGames,
+        effectiveAtGames,
+        nanameCount: atNoNaviNanameBell,
+        heikoCount: atNoNaviHeikoBell,
+        hasNanameInput: hasAtNoNaviNanameBellInput,
+        hasHeikoInput: hasAtNoNaviHeikoBellInput
+      }),
       ...voiceInputs.map((voice) =>
         buildVoiceGroupDetail(voice.config, voice.trials, voice.counts, voice.hasValidTrials)
       )
@@ -1099,7 +1528,7 @@ export default function HokutoPage() {
     if (!hasAnyEstimateInput) {
       setOverallSettingRows(null);
       setSettingExpectationTable({
-        headerText: `${practiceGames}G`,
+        headerText: `${effectivePracticeGames}G`,
         payoutHeaderText: "公表値",
         hourlyText: "-",
         rows: settingExpectationValues.map((row) => ({
@@ -1115,7 +1544,7 @@ export default function HokutoPage() {
       return;
     }
 
-    // 総合推測は入力済みの「中段チェリー+弱&強スイカ合算」「リーチ目」「通常時ベル比率」「ボイス(非当選時・当選時)」を掛け合わせて計算する
+    // 総合推測は入力済みの各要素を掛け合わせて計算する
     const probabilities = normalizeLogWeights(
       settingRates.map((setting) => {
         let logValue = 0;
@@ -1123,13 +1552,17 @@ export default function HokutoPage() {
         if (hasValidRareRoleInput) {
           logValue += calculateLogBinomialProbability(
             rareRoleTotal,
-            practiceGames,
+            effectivePracticeGames,
             setting.rareRoleTotal
           );
         }
 
         if (hasValidReachEyeInput) {
-          logValue += calculateLogBinomialProbability(reachEye, practiceGames, setting.reachEye);
+          logValue += calculateLogBinomialProbability(
+            reachEye,
+            effectivePracticeGames,
+            setting.reachEye
+          );
         }
 
         if (hasValidNormalBellInput) {
@@ -1137,6 +1570,34 @@ export default function HokutoPage() {
             normalHeikoBell,
             normalBellTotal,
             setting.normalHeikoBellRate
+          );
+        }
+
+        if (hasValidAtNoNaviBellByGames) {
+          if (hasAtNoNaviNanameBellInput && hasAtNoNaviHeikoBellInput) {
+            logValue += calculateLogMultinomialProbability(
+              [atNoNaviNanameBell, atNoNaviHeikoBell],
+              [setting.atNoNaviNanameRate, setting.atNoNaviHeikoRate],
+              effectiveAtGames
+            );
+          } else if (hasAtNoNaviNanameBellInput) {
+            logValue += calculateLogBinomialProbability(
+              atNoNaviNanameBell,
+              effectiveAtGames,
+              setting.atNoNaviNanameRate
+            );
+          } else if (hasAtNoNaviHeikoBellInput) {
+            logValue += calculateLogBinomialProbability(
+              atNoNaviHeikoBell,
+              effectiveAtGames,
+              setting.atNoNaviHeikoRate
+            );
+          }
+        } else if (hasValidAtNoNaviBellByRatio) {
+          logValue += calculateLogBinomialProbability(
+            atNoNaviHeikoBell,
+            atNoNaviBellTotal,
+            setting.atNoNaviHeikoRatioRate
           );
         }
 
@@ -1167,9 +1628,9 @@ export default function HokutoPage() {
       return {
         label: row.label,
         payoutText: row.payoutText,
-        expectationText: hasCurrentGamesInput ? formatYen(row.expectedYen) : "-",
+        expectationText: hasEffectivePracticeGames ? formatYen(row.expectedYen) : "-",
         probabilityText: formatPercent(probability),
-        weightedText: hasCurrentGamesInput ? formatYen(row.expectedYen * probability) : "-"
+        weightedText: hasEffectivePracticeGames ? formatYen(row.expectedYen * probability) : "-"
       };
     });
 
@@ -1181,17 +1642,17 @@ export default function HokutoPage() {
       (sum, row, index) => sum + row.payoutRate * probabilities[index],
       0
     );
-    const hourlyExpectedYen = hasCurrentGamesInput
-      ? (totalExpectedYen * 700) / practiceGames
+    const hourlyExpectedYen = hasEffectivePracticeGames
+      ? (totalExpectedYen * 700) / effectivePracticeGames
       : 700 * 3 * yenPerMedal * (totalExpectedPayoutRate - 1);
 
     setSettingExpectationTable({
-      headerText: hasCurrentGamesInput ? `${practiceGames}G` : "G数未入力",
+      headerText: hasEffectivePracticeGames ? `${effectivePracticeGames}G` : "G数未入力",
       payoutHeaderText: "公表値",
       hourlyText: formatHourlyYen(hourlyExpectedYen),
       rows: expectationRows,
       totalPayoutText: formatPayout(totalExpectedPayoutRate),
-      totalText: hasCurrentGamesInput ? formatYen(totalExpectedYen) : "-"
+      totalText: hasEffectivePracticeGames ? formatYen(totalExpectedYen) : "-"
     });
   };
 
@@ -1226,6 +1687,7 @@ export default function HokutoPage() {
                             inputMode={field.keyboard ?? "numeric"}
                             min="0"
                             step={field.keyboard === "decimal" ? "0.1" : "1"}
+                            placeholder={fieldPlaceholders[field.key] || undefined}
                             value={inputValues[field.key] ?? ""}
                             onChange={(event) =>
                               setInputValues((current) => ({
@@ -1431,7 +1893,7 @@ export default function HokutoPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {settings.map((row) => (
+                    {settingsDisplay.map((row) => (
                       <tr key={`${group.title}-${row.setting}`}>
                         <th scope="row">{row.setting}</th>
                         {group.columns.map((column) => (
