@@ -351,7 +351,9 @@ const inputGroups: InputGroup[] = [
       { key: "voiceNo1gShin", label: "シン(弱)" },
       { key: "voiceNo1gSouther", label: "サウザー(弱)" },
       { key: "voiceNo1gJagi", label: "ジャギ(中)" },
-      { key: "voiceNo1gAmiba", label: "アミバ(強)" }
+      { key: "voiceNo1gAmiba", label: "アミバ(強)" },
+      { key: "voiceNo1gKenshiro", label: "ケンシロウ(4以上)" },
+      { key: "voiceNo1gYuria", label: "ユリア(5以上)" }
     ],
     fieldsRowClass: "input-row-2"
   },
@@ -369,7 +371,9 @@ const inputGroups: InputGroup[] = [
       { key: "voice1gShin", label: "シン(弱)" },
       { key: "voice1gSouther", label: "サウザー(弱)" },
       { key: "voice1gJagi", label: "ジャギ(中)" },
-      { key: "voice1gAmiba", label: "アミバ(強)" }
+      { key: "voice1gAmiba", label: "アミバ(強)" },
+      { key: "voice1gKenshiro", label: "ケンシロウ(4以上)" },
+      { key: "voice1gYuria", label: "ユリア(5以上)" }
     ],
     fieldsRowClass: "input-row-2"
   },
@@ -516,7 +520,9 @@ type DetailMetricKey =
 
 type VoiceCategoryConfig = {
   title: string;
-  trialKey: string;
+  trialKey: "voiceNo1gTrials" | "voice1gTrials";
+  kenshiroKey: "voiceNo1gKenshiro" | "voice1gKenshiro";
+  yuriaKey: "voiceNo1gYuria" | "voice1gYuria";
   items: ReadonlyArray<{
     key: string;
     label: string;
@@ -528,6 +534,8 @@ const voiceCategoryConfigs: readonly VoiceCategoryConfig[] = [
   {
     title: "ボイス(1G連非当選時)",
     trialKey: "voiceNo1gTrials",
+    kenshiroKey: "voiceNo1gKenshiro",
+    yuriaKey: "voiceNo1gYuria",
     items: [
       { key: "voiceNo1gShin", label: "シン", metricKey: "voiceNo1gShin" },
       { key: "voiceNo1gSouther", label: "サウザー", metricKey: "voiceNo1gSouther" },
@@ -538,6 +546,8 @@ const voiceCategoryConfigs: readonly VoiceCategoryConfig[] = [
   {
     title: "ボイス(1G連当選時)",
     trialKey: "voice1gTrials",
+    kenshiroKey: "voice1gKenshiro",
+    yuriaKey: "voice1gYuria",
     items: [
       { key: "voice1gShin", label: "シン", metricKey: "voice1gShin" },
       { key: "voice1gSouther", label: "サウザー", metricKey: "voice1gSouther" },
@@ -965,9 +975,12 @@ function buildVoiceGroupDetail(
   config: VoiceCategoryConfig,
   trials: number,
   counts: number[],
-  hasValidTrials: boolean
+  hasValidTrials: boolean,
+  confirmMinSetting: number,
+  kenshiroCount: number,
+  yuriaCount: number
 ) {
-  if (!hasValidTrials) {
+  if (!hasValidTrials && confirmMinSetting <= 0) {
     return {
       title: config.title,
       headerText: "0回",
@@ -992,15 +1005,58 @@ function buildVoiceGroupDetail(
     };
   }
 
+  const confirmTag =
+    confirmMinSetting > 0 ? ` / ${confirmMinSetting}以上確` : "";
+
+  if (!hasValidTrials) {
+    const allowedCount = settingRates.filter(
+      (setting) => setting.rank >= confirmMinSetting
+    ).length;
+    const confirmLabels = [
+      ...(kenshiroCount > 0 ? [`ケンシロウ${kenshiroCount}`] : []),
+      ...(yuriaCount > 0 ? [`ユリア${yuriaCount}`] : [])
+    ].join("・");
+
+    return {
+      title: config.title,
+      headerText: "確定示唆",
+      columns: [
+        {
+          label: "全体",
+          summaryText: `${confirmLabels} (${confirmMinSetting}以上確)`,
+          values: settingRates.map((setting) => ({
+            label: setting.label,
+            value:
+              setting.rank >= confirmMinSetting && allowedCount > 0
+                ? formatPercent(1 / allowedCount)
+                : "0%"
+          }))
+        },
+        ...config.items.map((item) => ({
+          label: item.label,
+          summaryText: "未入力",
+          values: settings.map((setting) => ({
+            label: setting.setting,
+            value: "-"
+          }))
+        }))
+      ]
+    };
+  }
+
   const hintTotal = counts.reduce((sum, value) => sum + value, 0);
   const overallProbabilities = normalizeLogWeights(
-    settingRates.map((setting) =>
-      calculateLogMultinomialProbability(
+    settingRates.map((setting) => {
+      if (confirmMinSetting > 0 && setting.rank < confirmMinSetting) {
+        return Number.NEGATIVE_INFINITY;
+      }
+
+      return calculateLogMultinomialProbability(
         counts,
         config.items.map((item) => setting[item.metricKey]),
         trials
-      )
-    )
+      );
+    })
   );
 
   return {
@@ -1009,7 +1065,7 @@ function buildVoiceGroupDetail(
     columns: [
       {
         label: "全体",
-        summaryText: `示唆${hintTotal}回 (${formatOccurrencePercent(hintTotal, trials)})`,
+        summaryText: `示唆${hintTotal}回 (${formatOccurrencePercent(hintTotal, trials)})${confirmTag}`,
         values: settingRates.map((setting, index) => ({
           label: setting.label,
           value: formatPercent(overallProbabilities[index])
@@ -1018,6 +1074,55 @@ function buildVoiceGroupDetail(
       ...config.items.map((item, index) =>
         buildDetailColumn(item.label, item.metricKey, counts[index], trials, true, "percent")
       )
+    ]
+  };
+}
+
+function buildVoiceConfirmGroupDetail(kenshiroCount: number, yuriaCount: number) {
+  const totalCount = kenshiroCount + yuriaCount;
+  const minimumSetting = yuriaCount > 0 ? 5 : kenshiroCount > 0 ? 4 : 0;
+
+  if (minimumSetting <= 0) {
+    return {
+      title: "ボイス確定示唆",
+      headerText: "確定示唆",
+      columns: [
+        {
+          label: "確定示唆",
+          summaryText: "未入力",
+          values: settings.map((setting) => ({
+            label: setting.setting,
+            value: "-"
+          }))
+        }
+      ]
+    };
+  }
+
+  const activeText = [
+    ...(kenshiroCount > 0 ? [`ケンシロウ${kenshiroCount}`] : []),
+    ...(yuriaCount > 0 ? [`ユリア${yuriaCount}`] : [])
+  ].join(" / ");
+  const confirmText = `設定${minimumSetting}以上確定`;
+  const allowedCount = settingRates.filter(
+    (setting) => setting.rank >= minimumSetting
+  ).length;
+
+  return {
+    title: "ボイス確定示唆",
+    headerText: `${totalCount}回`,
+    columns: [
+      {
+        label: "確定示唆",
+        summaryText: `${activeText} (${confirmText})`,
+        values: settingRates.map((setting) => ({
+          label: setting.label,
+          value:
+            setting.rank >= minimumSetting && allowedCount > 0
+              ? formatPercent(1 / allowedCount)
+              : "0%"
+        }))
+      }
     ]
   };
 }
@@ -1237,6 +1342,24 @@ const OPERATION_METER_TICK_MS = 100;
 const OPERATION_METER_MINIMUM_GAP = 0.035;
 const OPERATION_METER_MAX_BLOCKS = 40;
 
+type HokutoVoiceTrialKey = "voiceNo1gTrials" | "voice1gTrials";
+
+type HokutoVoiceCounterKey =
+  | "voiceNo1gDefault"
+  | "voiceNo1gShin"
+  | "voiceNo1gSouther"
+  | "voiceNo1gJagi"
+  | "voiceNo1gAmiba"
+  | "voiceNo1gKenshiro"
+  | "voiceNo1gYuria"
+  | "voice1gDefault"
+  | "voice1gShin"
+  | "voice1gSouther"
+  | "voice1gJagi"
+  | "voice1gAmiba"
+  | "voice1gKenshiro"
+  | "voice1gYuria";
+
 type HokutoCounterKey =
   | "normalNanameBell"
   | "normalHeikoBell"
@@ -1250,7 +1373,8 @@ type HokutoCounterKey =
   | "middleCherry"
   | "weakSuika"
   | "reachEye"
-  | "strongSuika";
+  | "strongSuika"
+  | HokutoVoiceCounterKey;
 
 type HokutoCounterButtonTone =
   | "yellow-normal"
@@ -1265,7 +1389,14 @@ type HokutoCounterButtonTone =
   | "rare-red"
   | "rare-purple"
   | "rare-green"
-  | "rare-deep-green";
+  | "rare-deep-green"
+  | "voice-default"
+  | "voice-shin"
+  | "voice-souther"
+  | "voice-jagi"
+  | "voice-amiba"
+  | "voice-kenshiro"
+  | "voice-yuria";
 
 type HokutoOperationMeterTone = HokutoCounterButtonTone | "white" | "gray";
 
@@ -1288,10 +1419,63 @@ type HokutoCounterButtonConfig = {
 type HokutoCounterColumnConfig = {
   key: string;
   title?: string;
-  theme: "yellow" | "deep-yellow" | "teal" | "orange" | "blue" | "rare-left" | "green";
+  trialKey?: HokutoVoiceTrialKey;
+  theme:
+    | "yellow"
+    | "deep-yellow"
+    | "teal"
+    | "orange"
+    | "blue"
+    | "rare-left"
+    | "green"
+    | "voice-no1g"
+    | "voice-1g";
   minusPosition: "left" | "right" | "bottom";
   buttons: ReadonlyArray<HokutoCounterButtonConfig>;
 };
+
+const hokutoVoiceCharacterKeysByTrial: Record<HokutoVoiceTrialKey, readonly string[]> = {
+  voiceNo1gTrials: [
+    "voiceNo1gShin",
+    "voiceNo1gSouther",
+    "voiceNo1gJagi",
+    "voiceNo1gAmiba",
+    "voiceNo1gKenshiro",
+    "voiceNo1gYuria"
+  ],
+  voice1gTrials: [
+    "voice1gShin",
+    "voice1gSouther",
+    "voice1gJagi",
+    "voice1gAmiba",
+    "voice1gKenshiro",
+    "voice1gYuria"
+  ]
+};
+
+const hokutoVoiceCounterMeta: Record<
+  HokutoVoiceCounterKey,
+  { trialKey: HokutoVoiceTrialKey; isDefault: boolean }
+> = {
+  voiceNo1gDefault: { trialKey: "voiceNo1gTrials", isDefault: true },
+  voiceNo1gShin: { trialKey: "voiceNo1gTrials", isDefault: false },
+  voiceNo1gSouther: { trialKey: "voiceNo1gTrials", isDefault: false },
+  voiceNo1gJagi: { trialKey: "voiceNo1gTrials", isDefault: false },
+  voiceNo1gAmiba: { trialKey: "voiceNo1gTrials", isDefault: false },
+  voiceNo1gKenshiro: { trialKey: "voiceNo1gTrials", isDefault: false },
+  voiceNo1gYuria: { trialKey: "voiceNo1gTrials", isDefault: false },
+  voice1gDefault: { trialKey: "voice1gTrials", isDefault: true },
+  voice1gShin: { trialKey: "voice1gTrials", isDefault: false },
+  voice1gSouther: { trialKey: "voice1gTrials", isDefault: false },
+  voice1gJagi: { trialKey: "voice1gTrials", isDefault: false },
+  voice1gAmiba: { trialKey: "voice1gTrials", isDefault: false },
+  voice1gKenshiro: { trialKey: "voice1gTrials", isDefault: false },
+  voice1gYuria: { trialKey: "voice1gTrials", isDefault: false }
+};
+
+function isHokutoVoiceCounterKey(key: HokutoCounterKey): key is HokutoVoiceCounterKey {
+  return key in hokutoVoiceCounterMeta;
+}
 
 const hokutoBellCounterColumns: readonly HokutoCounterColumnConfig[] = [
   {
@@ -1404,6 +1588,125 @@ const hokutoRareCounterColumns: readonly HokutoCounterColumnConfig[] = [
   }
 ];
 
+const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
+  {
+    key: "voice-no1g",
+    title: "1G連非当選",
+    trialKey: "voiceNo1gTrials",
+    theme: "voice-no1g",
+    minusPosition: "left",
+    buttons: [
+      {
+        countKey: "voiceNo1gDefault",
+        label: "デフォルト",
+        subLabel: "バット・リン",
+        tone: "voice-default",
+        minusClassName: "hokuto-voice-minus-default"
+      },
+      {
+        countKey: "voiceNo1gShin",
+        label: "シン",
+        subLabel: "弱",
+        tone: "voice-shin",
+        minusClassName: "hokuto-voice-minus-shin"
+      },
+      {
+        countKey: "voiceNo1gSouther",
+        label: "サウザー",
+        subLabel: "弱",
+        tone: "voice-souther",
+        minusClassName: "hokuto-voice-minus-souther"
+      },
+      {
+        countKey: "voiceNo1gJagi",
+        label: "ジャギ",
+        subLabel: "中",
+        tone: "voice-jagi",
+        minusClassName: "hokuto-voice-minus-jagi"
+      },
+      {
+        countKey: "voiceNo1gAmiba",
+        label: "アミバ",
+        subLabel: "強",
+        tone: "voice-amiba",
+        minusClassName: "hokuto-voice-minus-amiba"
+      },
+      {
+        countKey: "voiceNo1gKenshiro",
+        label: "ケンシロウ",
+        subLabel: "4以上",
+        tone: "voice-kenshiro",
+        minusClassName: "hokuto-voice-minus-kenshiro"
+      },
+      {
+        countKey: "voiceNo1gYuria",
+        label: "ユリア",
+        subLabel: "5以上",
+        tone: "voice-yuria",
+        minusClassName: "hokuto-voice-minus-yuria"
+      }
+    ]
+  },
+  {
+    key: "voice-1g",
+    title: "1G連当選",
+    trialKey: "voice1gTrials",
+    theme: "voice-1g",
+    minusPosition: "right",
+    buttons: [
+      {
+        countKey: "voice1gDefault",
+        label: "デフォルト",
+        subLabel: "バット・リン",
+        tone: "voice-default",
+        minusClassName: "hokuto-voice-minus-default"
+      },
+      {
+        countKey: "voice1gShin",
+        label: "シン",
+        subLabel: "弱",
+        tone: "voice-shin",
+        minusClassName: "hokuto-voice-minus-shin"
+      },
+      {
+        countKey: "voice1gSouther",
+        label: "サウザー",
+        subLabel: "弱",
+        tone: "voice-souther",
+        minusClassName: "hokuto-voice-minus-souther"
+      },
+      {
+        countKey: "voice1gJagi",
+        label: "ジャギ",
+        subLabel: "中",
+        tone: "voice-jagi",
+        minusClassName: "hokuto-voice-minus-jagi"
+      },
+      {
+        countKey: "voice1gAmiba",
+        label: "アミバ",
+        subLabel: "強",
+        tone: "voice-amiba",
+        minusClassName: "hokuto-voice-minus-amiba"
+      },
+      {
+        countKey: "voice1gKenshiro",
+        label: "ケンシロウ",
+        subLabel: "4以上",
+        tone: "voice-kenshiro",
+        minusClassName: "hokuto-voice-minus-kenshiro"
+      },
+      {
+        countKey: "voice1gYuria",
+        label: "ユリア",
+        subLabel: "5以上",
+        tone: "voice-yuria",
+        minusClassName: "hokuto-voice-minus-yuria"
+      }
+    ]
+  }
+];
+
 function HokutoOperationMeter({
   blocks
 }: {
@@ -1411,7 +1714,7 @@ function HokutoOperationMeter({
 }) {
   return (
     <div
-      aria-label="直近のベルカウント操作を色付きブロックで確認する表示"
+      aria-label="直近のカウント操作を色付きブロックで確認する表示"
       className="kabaneri-operation-meter"
       role="img"
     >
@@ -1443,7 +1746,7 @@ function HokutoActionHistoryButton({
 
   return (
     <button
-      aria-label={`${label}（直近のベル操作）`}
+      aria-label={`${label}（直近のカウンター操作）`}
       className="hokuto-bell-history-button character-action-history-button"
       disabled={disabled}
       type="button"
@@ -1475,11 +1778,13 @@ function HokutoActionHistoryButton({
 function HokutoCounterColumns({
   columns,
   getCount,
+  getTrialCount,
   onIncrement,
   onDecrement
 }: {
   columns: readonly HokutoCounterColumnConfig[];
   getCount: (key: HokutoCounterKey) => number;
+  getTrialCount?: (key: HokutoVoiceTrialKey) => number;
   onIncrement: (
     key: HokutoCounterKey,
     tone: HokutoCounterButtonTone,
@@ -1490,95 +1795,106 @@ function HokutoCounterColumns({
 }) {
   return (
     <>
-      {columns.map((column) => (
-        <div className="character-point-column" key={column.key}>
-          <div className={`character-point-panel character-point-panel-${column.theme}`}>
-            {column.title ? (
-              <p className="hokuto-bell-column-heading">{column.title}</p>
-            ) : null}
-            <div className="character-point-button-grid">
-              {column.buttons.map((button) => {
-                const count = getCount(button.countKey);
-                const displayName = button.subLabel
-                  ? `${button.label}${button.subLabel}`
-                  : button.label;
-                const fullLabel = column.title
-                  ? `${displayName} ${column.title}`
-                  : displayName;
-                const decrementButton = (
-                  <button
-                    aria-label={`${fullLabel} 1回減らす`}
-                    className={`character-point-minus-button${
-                      button.minusClassName ? ` ${button.minusClassName}` : ""
-                    }`}
-                    disabled={count <= 0}
-                    type="button"
-                    onClick={() =>
-                      onDecrement(button.countKey, `${fullLabel} -1`, button.atGamesStep)
-                    }
-                  >
-                    −
-                  </button>
-                );
-                const incrementButton = (
-                  <button
-                    aria-label={`${fullLabel} 1回加算（現在${count}回）`}
-                    className={`character-point-button character-point-button-${button.tone}`}
-                    type="button"
-                    onClick={() =>
-                      onIncrement(
-                        button.countKey,
-                        button.tone,
-                        `${fullLabel} +1`,
-                        button.atGamesStep
-                      )
-                    }
-                  >
-                    <span className="character-point-button-name">
-                      {button.label}
-                      {button.subLabel ? (
-                        <span className="hokuto-counter-button-sub">{button.subLabel}</span>
-                      ) : null}
-                    </span>
-                    <span className="character-point-button-stats">
-                      <span className="character-point-button-count">{count}</span>
-                    </span>
-                  </button>
-                );
+      {columns.map((column) => {
+        const trialCount =
+          column.trialKey && getTrialCount ? getTrialCount(column.trialKey) : null;
 
-                return (
-                  <div
-                    className={
-                      column.minusPosition === "bottom"
-                        ? "hokuto-at-bonus-control"
-                        : `character-point-control character-point-control-minus-${column.minusPosition}`
-                    }
-                    key={button.countKey}
-                  >
-                    {column.minusPosition === "left" ? (
-                      <>
-                        {decrementButton}
-                        {incrementButton}
-                      </>
-                    ) : (
-                      <>
-                        {incrementButton}
-                        {decrementButton}
-                      </>
-                    )}
-                  </div>
-                );
-              })}
+        return (
+          <div className="character-point-column" key={column.key}>
+            <div className={`character-point-panel character-point-panel-${column.theme}`}>
+              {column.title ? (
+                <p className="hokuto-bell-column-heading">
+                  <span>{column.title}</span>
+                  {trialCount !== null ? (
+                    <span className="hokuto-voice-column-trials">（{trialCount}回）</span>
+                  ) : null}
+                </p>
+              ) : null}
+              <div className="character-point-button-grid">
+                {column.buttons.map((button) => {
+                  const count = getCount(button.countKey);
+                  const displayName = button.subLabel
+                    ? `${button.label}${button.subLabel}`
+                    : button.label;
+                  const fullLabel = column.title
+                    ? `${displayName} ${column.title}`
+                    : displayName;
+                  const decrementButton = (
+                    <button
+                      aria-label={`${fullLabel} 1回減らす`}
+                      className={`character-point-minus-button${
+                        button.minusClassName ? ` ${button.minusClassName}` : ""
+                      }`}
+                      disabled={count <= 0}
+                      type="button"
+                      onClick={() =>
+                        onDecrement(button.countKey, `${fullLabel} -1`, button.atGamesStep)
+                      }
+                    >
+                      −
+                    </button>
+                  );
+                  const incrementButton = (
+                    <button
+                      aria-label={`${fullLabel} 1回加算（現在${count}回）`}
+                      className={`character-point-button character-point-button-${button.tone}`}
+                      type="button"
+                      onClick={() =>
+                        onIncrement(
+                          button.countKey,
+                          button.tone,
+                          `${fullLabel} +1`,
+                          button.atGamesStep
+                        )
+                      }
+                    >
+                      <span className="character-point-button-name">
+                        {button.label}
+                        {button.subLabel ? (
+                          <span className="hokuto-counter-button-sub">{button.subLabel}</span>
+                        ) : null}
+                      </span>
+                      <span className="character-point-button-stats">
+                        <span className="character-point-button-count">{count}</span>
+                      </span>
+                    </button>
+                  );
+
+                  return (
+                    <div
+                      className={
+                        column.minusPosition === "bottom"
+                          ? "hokuto-at-bonus-control"
+                          : `character-point-control character-point-control-minus-${column.minusPosition}`
+                      }
+                      key={button.countKey}
+                    >
+                      {column.minusPosition === "left" ? (
+                        <>
+                          {decrementButton}
+                          {incrementButton}
+                        </>
+                      ) : (
+                        <>
+                          {incrementButton}
+                          {decrementButton}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </>
   );
 }
 
 function HokutoBellCounter({
   getCount,
+  getTrialCount,
   onIncrement,
   onDecrement,
   operationMeterBlocks,
@@ -1588,6 +1904,7 @@ function HokutoBellCounter({
   onRedo
 }: {
   getCount: (key: HokutoCounterKey) => number;
+  getTrialCount: (key: HokutoVoiceTrialKey) => number;
   onIncrement: (
     key: HokutoCounterKey,
     tone: HokutoCounterButtonTone,
@@ -1603,7 +1920,7 @@ function HokutoBellCounter({
 }) {
   return (
     <section
-      aria-label="ベル・レア役カウンター"
+      aria-label="ベル・レア役・ボイスカウンター"
       className="input-group character-points-group"
       data-copy-skip=""
     >
@@ -1639,6 +1956,15 @@ function HokutoBellCounter({
             direction="redo"
             disabled={!canRedo}
             onClick={onRedo}
+          />
+        </div>
+        <div className="hokuto-voice-counter-row">
+          <HokutoCounterColumns
+            columns={hokutoVoiceCounterColumns}
+            getCount={getCount}
+            getTrialCount={getTrialCount}
+            onDecrement={onDecrement}
+            onIncrement={onIncrement}
           />
         </div>
       </div>
@@ -1856,8 +2182,31 @@ export default function HokutoPage() {
       cashInvestmentValue > 0 && liveCashGapLoss > 0 ? formatLossYen(liveCashGapLoss) : ""
   };
 
-  const getBellCount = (key: HokutoCounterKey) =>
-    Math.max(0, Math.floor(toNumber(inputValues[key] ?? "")));
+  const getVoiceTrialCount = (trialKey: HokutoVoiceTrialKey) =>
+    Math.max(0, Math.floor(toNumber(inputValues[trialKey] ?? "")));
+
+  const getVoiceCharacterSum = (
+    values: Record<string, string>,
+    trialKey: HokutoVoiceTrialKey
+  ) =>
+    hokutoVoiceCharacterKeysByTrial[trialKey].reduce(
+      (sum, itemKey) => sum + Math.max(0, Math.floor(toNumber(values[itemKey] ?? ""))),
+      0
+    );
+
+  const getBellCount = (key: HokutoCounterKey) => {
+    if (isHokutoVoiceCounterKey(key)) {
+      const meta = hokutoVoiceCounterMeta[key];
+
+      if (meta.isDefault) {
+        const trials = Math.max(0, Math.floor(toNumber(inputValues[meta.trialKey] ?? "")));
+        const characterSum = getVoiceCharacterSum(inputValues, meta.trialKey);
+        return Math.max(0, trials - characterSum);
+      }
+    }
+
+    return Math.max(0, Math.floor(toNumber(inputValues[key] ?? "")));
+  };
 
   const applyUndoableInputUpdate = (
     updater: (current: Record<string, string>) => Record<string, string>
@@ -1884,6 +2233,28 @@ export default function HokutoPage() {
     atGamesStep = 0
   ) => {
     const updated = applyUndoableInputUpdate((current) => {
+      if (isHokutoVoiceCounterKey(key)) {
+        const meta = hokutoVoiceCounterMeta[key];
+        const currentTrials = Math.max(0, Math.floor(toNumber(current[meta.trialKey] ?? "")));
+        const characterSum = getVoiceCharacterSum(current, meta.trialKey);
+        const nextTrials = Math.max(currentTrials, characterSum) + 1;
+
+        if (meta.isDefault) {
+          return {
+            ...current,
+            [meta.trialKey]: String(nextTrials)
+          };
+        }
+
+        const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
+
+        return {
+          ...current,
+          [key]: String(currentCount + 1),
+          [meta.trialKey]: String(nextTrials)
+        };
+      }
+
       const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
       const nextAtGames =
         atGamesStep > 0
@@ -1908,6 +2279,41 @@ export default function HokutoPage() {
     atGamesStep = 0
   ) => {
     const updated = applyUndoableInputUpdate((current) => {
+      if (isHokutoVoiceCounterKey(key)) {
+        const meta = hokutoVoiceCounterMeta[key];
+        const currentTrials = Math.max(0, Math.floor(toNumber(current[meta.trialKey] ?? "")));
+
+        if (meta.isDefault) {
+          const characterSum = getVoiceCharacterSum(current, meta.trialKey);
+
+          if (currentTrials - characterSum <= 0) {
+            return current;
+          }
+
+          const nextTrials = currentTrials - 1;
+
+          return {
+            ...current,
+            [meta.trialKey]: nextTrials > 0 ? String(nextTrials) : ""
+          };
+        }
+
+        const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
+
+        if (currentCount <= 0) {
+          return current;
+        }
+
+        const nextCount = currentCount - 1;
+        const nextTrials = Math.max(0, currentTrials - 1);
+
+        return {
+          ...current,
+          [key]: nextCount > 0 ? String(nextCount) : "",
+          [meta.trialKey]: nextTrials > 0 ? String(nextTrials) : ""
+        };
+      }
+
       const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
 
       if (currentCount <= 0) {
@@ -2079,6 +2485,14 @@ export default function HokutoPage() {
       const hasAnyItemInput = itemRaws.some((raw) => raw.trim() !== "");
       const counts = itemRaws.map(toNumber);
       const sumCount = counts.reduce((sum, value) => sum + value, 0);
+      const kenshiroRaw = inputValues[config.kenshiroKey] ?? "";
+      const yuriaRaw = inputValues[config.yuriaKey] ?? "";
+      const hasKenshiroInput = kenshiroRaw.trim() !== "";
+      const hasYuriaInput = yuriaRaw.trim() !== "";
+      const kenshiro = toNumber(kenshiroRaw);
+      const yuria = toNumber(yuriaRaw);
+      const totalRecordedCount = sumCount + kenshiro + yuria;
+      const confirmMinSetting = yuria > 0 ? 5 : kenshiro > 0 ? 4 : 0;
 
       return {
         config,
@@ -2088,12 +2502,32 @@ export default function HokutoPage() {
         hasAnyItemInput,
         counts,
         sumCount,
+        hasKenshiroInput,
+        hasYuriaInput,
+        kenshiro,
+        yuria,
+        totalRecordedCount,
+        confirmMinSetting,
         hasValidTrials: hasTrialsInput && trials > 0
       };
     });
 
+    const totalVoiceKenshiro = voiceInputs.reduce((sum, voice) => sum + voice.kenshiro, 0);
+    const totalVoiceYuria = voiceInputs.reduce((sum, voice) => sum + voice.yuria, 0);
+    const voiceConfirmMinSetting =
+      totalVoiceYuria > 0 ? 5 : totalVoiceKenshiro > 0 ? 4 : 0;
+    const hasValidVoiceConfirmInput = voiceConfirmMinSetting > 0;
+    const minimumConfirmedSetting = Math.max(
+      hasValidTrophyInput ? trophySummary.minimumSetting : 0,
+      voiceConfirmMinSetting
+    );
+
     const hasAnyVoiceInput = voiceInputs.some(
-      (voice) => voice.hasTrialsInput || voice.hasAnyItemInput
+      (voice) =>
+        voice.hasTrialsInput ||
+        voice.hasAnyItemInput ||
+        voice.hasKenshiroInput ||
+        voice.hasYuriaInput
     );
     const hasValidVoiceInput = voiceInputs.some((voice) => voice.hasValidTrials);
 
@@ -2143,7 +2577,9 @@ export default function HokutoPage() {
       ...(hasAtNoNaviHeikoBellInput ? [atNoNaviHeikoBell] : []),
       ...voiceInputs.flatMap((voice) => [
         ...(voice.hasTrialsInput ? [voice.trials] : []),
-        ...voice.counts.filter((_, index) => voice.itemRaws[index].trim() !== "")
+        ...voice.counts.filter((_, index) => voice.itemRaws[index].trim() !== ""),
+        ...(voice.hasKenshiroInput ? [voice.kenshiro] : []),
+        ...(voice.hasYuriaInput ? [voice.yuria] : [])
       ])
     ];
 
@@ -2160,7 +2596,7 @@ export default function HokutoPage() {
         return;
       }
 
-      if (voice.hasTrialsInput && voice.sumCount > voice.trials) {
+      if (voice.hasTrialsInput && voice.totalRecordedCount > voice.trials) {
         resetResults();
         setErrorMessage(`${voice.config.title}の合計回数は試行回数以下にしてください。`);
         return;
@@ -2250,6 +2686,7 @@ export default function HokutoPage() {
       hasValidAtNaviBellInput ||
       hasValidAtNoNaviBellInput ||
       hasValidVoiceInput ||
+      hasValidVoiceConfirmInput ||
       hasValidTrophyInput;
 
     if (!hasEffectivePracticeGames && !hasAnyEstimateInput) {
@@ -2354,8 +2791,17 @@ export default function HokutoPage() {
         hasHeikoInput: hasAtNoNaviHeikoBellInput
       }),
       ...voiceInputs.map((voice) =>
-        buildVoiceGroupDetail(voice.config, voice.trials, voice.counts, voice.hasValidTrials)
+        buildVoiceGroupDetail(
+          voice.config,
+          voice.trials,
+          voice.counts,
+          voice.hasValidTrials,
+          voice.confirmMinSetting,
+          voice.kenshiro,
+          voice.yuria
+        )
       ),
+      buildVoiceConfirmGroupDetail(totalVoiceKenshiro, totalVoiceYuria),
       buildTrophyGroupDetail(myslotText)
     ]);
 
@@ -2378,10 +2824,10 @@ export default function HokutoPage() {
       return;
     }
 
-    // 総合推測は入力済みの各要素を掛け合わせ、トロフィー確定条件で候補外設定を除外する
+    // 総合推測は入力済みの各要素を掛け合わせ、トロフィー・ボイスの確定条件で候補外設定を除外する
     const probabilities = normalizeLogWeights(
       settingRates.map((setting) => {
-        if (hasValidTrophyInput && setting.rank < trophySummary.minimumSetting) {
+        if (minimumConfirmedSetting > 0 && setting.rank < minimumConfirmedSetting) {
           return Number.NEGATIVE_INFINITY;
         }
 
@@ -2512,6 +2958,7 @@ export default function HokutoPage() {
             canRedo={redoHistory.length > 0}
             canUndo={undoHistory.length > 0}
             getCount={getBellCount}
+            getTrialCount={getVoiceTrialCount}
             onDecrement={handleBellDecrement}
             onIncrement={handleBellIncrement}
             onRedo={handleRedo}

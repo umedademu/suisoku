@@ -906,6 +906,74 @@ a {
   background: rgba(230, 242, 254, 0.84);
 }
 
+.character-point-panel-voice-no1g {
+  border: 1px solid rgba(35, 92, 168, 0.3);
+  background: rgba(231, 241, 253, 0.84);
+}
+
+.character-point-panel-voice-1g {
+  border: 1px solid rgba(168, 44, 58, 0.3);
+  background: rgba(253, 234, 237, 0.84);
+}
+
+.character-point-panel-voice-no1g .hokuto-bell-column-heading {
+  border: 1px solid rgba(35, 92, 168, 0.28);
+  color: #1c4c8f;
+}
+
+.character-point-panel-voice-1g .hokuto-bell-column-heading {
+  border: 1px solid rgba(168, 44, 58, 0.28);
+  color: #8f1f2f;
+}
+
+.hokuto-voice-column-trials {
+  display: inline-block;
+  margin-left: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.hokuto-voice-counter-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.hokuto-voice-counter-row .character-point-panel {
+  gap: 6px;
+}
+
+.hokuto-voice-counter-row .character-point-button-grid {
+  gap: 6px;
+}
+
+.hokuto-voice-counter-row .character-point-button {
+  min-height: 58px;
+  padding: 6px 10px;
+}
+
+.hokuto-voice-counter-row .character-point-minus-button {
+  min-height: 58px;
+}
+
+.hokuto-voice-counter-row .character-point-button-name {
+  font-size: 0.84rem;
+  line-height: 1.15;
+}
+
+.hokuto-voice-counter-row .character-point-button-count {
+  font-size: 1.38rem;
+}
+
+.hokuto-voice-counter-row .hokuto-counter-button-sub {
+  margin-top: 2px;
+  font-size: 0.64rem;
+  opacity: 0.92;
+}
+
 .hokuto-at-bonus-row {
   grid-column: 1 / -1;
   display: grid;
@@ -1164,6 +1232,36 @@ a {
 
 .kabaneri-operation-meter-block-bonus-blue {
   background: linear-gradient(135deg, #3c8be0, #1b60b0);
+}
+
+.kabaneri-operation-meter-block-voice-default {
+  background: linear-gradient(135deg, #8b8278, #5f574e);
+}
+
+.kabaneri-operation-meter-block-voice-shin {
+  background: linear-gradient(135deg, #569dd1, #2e6da0);
+}
+
+.kabaneri-operation-meter-block-voice-souther {
+  background: linear-gradient(135deg, #d4a428, #97690b);
+}
+
+.kabaneri-operation-meter-block-voice-jagi {
+  background: linear-gradient(135deg, #cf582b, #943212);
+}
+
+.kabaneri-operation-meter-block-voice-amiba {
+  background: linear-gradient(135deg, #9544c2, #612087);
+}
+
+.kabaneri-operation-meter-block-voice-kenshiro {
+  background: linear-gradient(135deg, #2558d6, #132d7a);
+  border-color: #f0ca62;
+}
+
+.kabaneri-operation-meter-block-voice-yuria {
+  background: linear-gradient(135deg, #d94182, #91194d);
+  border-color: #f0ca62;
 }
 
 .kabaneri-operation-meter-block-gray {
@@ -1451,6 +1549,48 @@ a {
 .character-point-panel-blue .character-point-minus-button {
   border-color: #195190;
   background: linear-gradient(180deg, #3a7dc9, #1b5294);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-voice-minus-default {
+  border-color: #554e46;
+  background: linear-gradient(180deg, #7d756b, #575047);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-voice-minus-shin {
+  border-color: #275e8c;
+  background: linear-gradient(180deg, #4b8ec0, #2a6391);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-voice-minus-souther {
+  border-color: #855a08;
+  background: linear-gradient(180deg, #bf911f, #885d09);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-voice-minus-jagi {
+  border-color: #802a0e;
+  background: linear-gradient(180deg, #ba4d24, #842c0f);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-voice-minus-amiba {
+  border-color: #541b75;
+  background: linear-gradient(180deg, #833bad, #561c78);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-voice-minus-kenshiro {
+  border-color: #102669;
+  background: linear-gradient(180deg, #244eb8, #122a70);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-voice-minus-yuria {
+  border-color: #7d1542;
+  background: linear-gradient(180deg, #c23672, #821745);
   color: #ffffff;
 }
 
@@ -1996,6 +2136,52 @@ a {
   border-color: #1c5ea8;
   background: linear-gradient(135deg, #3c8be0, #1b60b0);
   box-shadow: 0 4px 10px rgba(27, 96, 176, 0.25);
+}
+
+.character-point-button-voice-default {
+  border-color: #5a524a;
+  background: linear-gradient(135deg, #8b8278, #5f574e);
+  box-shadow: 0 4px 10px rgba(95, 87, 78, 0.22);
+}
+
+.character-point-button-voice-shin {
+  border-color: #2b6594;
+  background: linear-gradient(135deg, #569dd1, #2e6da0);
+  box-shadow: 0 4px 10px rgba(46, 109, 160, 0.24);
+}
+
+.character-point-button-voice-souther {
+  border-color: #8f6208;
+  background: linear-gradient(135deg, #d4a428, #97690b);
+  box-shadow: 0 4px 10px rgba(151, 105, 11, 0.25);
+}
+
+.character-point-button-voice-jagi {
+  border-color: #8c2e0f;
+  background: linear-gradient(135deg, #cf582b, #943212);
+  box-shadow: 0 4px 10px rgba(148, 50, 18, 0.25);
+}
+
+.character-point-button-voice-amiba {
+  border-color: #5a1d7e;
+  background: linear-gradient(135deg, #9544c2, #612087);
+  box-shadow: 0 4px 10px rgba(97, 32, 135, 0.26);
+}
+
+.character-point-button-voice-kenshiro {
+  border-color: #e5be53;
+  background: linear-gradient(135deg, #2558d6, #132d7a);
+  box-shadow:
+    inset 0 0 0 1px rgba(248, 222, 132, 0.52),
+    0 4px 11px rgba(19, 45, 122, 0.28);
+}
+
+.character-point-button-voice-yuria {
+  border-color: #f0ca62;
+  background: linear-gradient(135deg, #d94182, #91194d);
+  box-shadow:
+    inset 0 0 0 1px rgba(252, 228, 152, 0.55),
+    0 4px 11px rgba(145, 25, 77, 0.28);
 }
 
 .character-point-panel-teal .character-point-button:focus-visible,
@@ -3690,6 +3876,44 @@ a {
 
   .hokuto-counter-button-sub {
     font-size: 0.58rem;
+  }
+
+  .hokuto-voice-counter-row {
+    gap: 6px;
+  }
+
+  .hokuto-voice-counter-row .character-point-column .character-point-panel {
+    gap: 5px;
+  }
+
+  .hokuto-voice-counter-row .character-point-column .character-point-button-grid {
+    gap: 5px;
+  }
+
+  .hokuto-voice-counter-row .character-point-column .character-point-button {
+    min-height: 52px;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+
+  .hokuto-voice-counter-row .character-point-column .character-point-minus-button {
+    min-height: 52px;
+  }
+
+  .hokuto-voice-counter-row .character-point-column .character-point-button-name {
+    font-size: 0.68rem;
+  }
+
+  .hokuto-voice-counter-row .character-point-column .character-point-button-count {
+    font-size: 1.2rem;
+  }
+
+  .hokuto-voice-counter-row .hokuto-counter-button-sub {
+    font-size: 0.54rem;
+  }
+
+  .hokuto-voice-column-trials {
+    font-size: 0.62rem;
   }
 
   .character-special-point-control {
