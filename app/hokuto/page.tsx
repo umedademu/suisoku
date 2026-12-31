@@ -1240,12 +1240,12 @@ type HokutoBellCountKey =
   | "atNoNaviHeikoBell";
 
 type HokutoBellButtonTone =
-  | "rose"
-  | "coral"
-  | "crimson"
-  | "soft"
-  | "leaf"
-  | "deep";
+  | "yellow-normal"
+  | "yellow-navi"
+  | "yellow-nonavi"
+  | "deep-yellow-normal"
+  | "deep-yellow-navi"
+  | "deep-yellow-nonavi";
 
 type HokutoOperationMeterTone = HokutoBellButtonTone | "white" | "gray";
 
@@ -1259,7 +1259,7 @@ type HokutoOperationMeterBlock = {
 type HokutoBellCounterColumn = {
   key: "naname" | "heiko";
   title: string;
-  theme: "red" | "green";
+  theme: "yellow" | "deep-yellow";
   minusPosition: "left" | "right";
   buttons: ReadonlyArray<{
     countKey: HokutoBellCountKey;
@@ -1272,23 +1272,23 @@ const hokutoBellCounterColumns: readonly HokutoBellCounterColumn[] = [
   {
     key: "naname",
     title: "斜めベル",
-    theme: "red",
+    theme: "yellow",
     minusPosition: "left",
     buttons: [
-      { countKey: "normalNanameBell", label: "通常", tone: "rose" },
-      { countKey: "atNaviNanameBell", label: "ナビあり", tone: "coral" },
-      { countKey: "atNoNaviNanameBell", label: "ナビなし", tone: "crimson" }
+      { countKey: "normalNanameBell", label: "通常", tone: "yellow-normal" },
+      { countKey: "atNaviNanameBell", label: "ナビあり", tone: "yellow-navi" },
+      { countKey: "atNoNaviNanameBell", label: "ナビなし", tone: "yellow-nonavi" }
     ]
   },
   {
     key: "heiko",
     title: "平行ベル",
-    theme: "green",
+    theme: "deep-yellow",
     minusPosition: "right",
     buttons: [
-      { countKey: "normalHeikoBell", label: "通常", tone: "soft" },
-      { countKey: "atNaviHeikoBell", label: "ナビあり", tone: "leaf" },
-      { countKey: "atNoNaviHeikoBell", label: "ナビなし", tone: "deep" }
+      { countKey: "normalHeikoBell", label: "通常", tone: "deep-yellow-normal" },
+      { countKey: "atNaviHeikoBell", label: "ナビあり", tone: "deep-yellow-navi" },
+      { countKey: "atNoNaviHeikoBell", label: "ナビなし", tone: "deep-yellow-nonavi" }
     ]
   }
 ];
