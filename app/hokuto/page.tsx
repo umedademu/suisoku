@@ -18,7 +18,15 @@ const settings = [
     middleCherryTotal: "1/210.1",
     rareRoleTotal: "1/61.1",
     reachEye: "1/16384.0",
-    allRareTotal: "1/32.1"
+    allRareTotal: "1/32.1",
+    voiceNo1gShin: "5.65%",
+    voiceNo1gSouther: "5.04%",
+    voiceNo1gJagi: "3.36%",
+    voiceNo1gAmiba: "1.22%",
+    voice1gShin: "4.35%",
+    voice1gSouther: "3.88%",
+    voice1gJagi: "2.59%",
+    voice1gAmiba: "0.94%"
   },
   {
     setting: "設定2",
@@ -32,7 +40,15 @@ const settings = [
     middleCherryTotal: "1/204.8",
     rareRoleTotal: "1/60.4",
     reachEye: "1/13107.2",
-    allRareTotal: "1/31.9"
+    allRareTotal: "1/31.9",
+    voiceNo1gShin: "6.10%",
+    voiceNo1gSouther: "5.34%",
+    voiceNo1gJagi: "3.81%",
+    voiceNo1gAmiba: "1.53%",
+    voice1gShin: "4.71%",
+    voice1gSouther: "4.12%",
+    voice1gJagi: "2.94%",
+    voice1gAmiba: "1.18%"
   },
   {
     setting: "設定4",
@@ -46,7 +62,15 @@ const settings = [
     middleCherryTotal: "1/199.8",
     rareRoleTotal: "1/58.5",
     reachEye: "1/10922.7",
-    allRareTotal: "1/31.3"
+    allRareTotal: "1/31.3",
+    voiceNo1gShin: "6.26%",
+    voiceNo1gSouther: "6.26%",
+    voiceNo1gJagi: "6.26%",
+    voiceNo1gAmiba: "6.26%",
+    voice1gShin: "4.82%",
+    voice1gSouther: "4.82%",
+    voice1gJagi: "4.82%",
+    voice1gAmiba: "4.82%"
   },
   {
     setting: "設定5",
@@ -60,7 +84,15 @@ const settings = [
     middleCherryTotal: "1/195.0",
     rareRoleTotal: "1/55.9",
     reachEye: "1/9362.3",
-    allRareTotal: "1/30.6"
+    allRareTotal: "1/30.6",
+    voiceNo1gShin: "6.71%",
+    voiceNo1gSouther: "6.71%",
+    voiceNo1gJagi: "6.71%",
+    voiceNo1gAmiba: "6.71%",
+    voice1gShin: "5.18%",
+    voice1gSouther: "5.18%",
+    voice1gJagi: "5.18%",
+    voice1gAmiba: "5.18%"
   },
   {
     setting: "設定6",
@@ -74,7 +106,15 @@ const settings = [
     middleCherryTotal: "1/190.5",
     rareRoleTotal: "1/54.4",
     reachEye: "1/8192.0",
-    allRareTotal: "1/30.1"
+    allRareTotal: "1/30.1",
+    voiceNo1gShin: "7.17%",
+    voiceNo1gSouther: "7.17%",
+    voiceNo1gJagi: "7.17%",
+    voiceNo1gAmiba: "7.17%",
+    voice1gShin: "5.53%",
+    voice1gSouther: "5.53%",
+    voice1gJagi: "5.53%",
+    voice1gAmiba: "5.53%"
   }
 ] as const;
 
@@ -88,22 +128,37 @@ type InputField = {
   keyboard?: "numeric" | "decimal";
 };
 
-type InputGroup = {
+type StandardInputGroup = {
+  kind: "fields";
   title: string;
   note?: string;
   fields: InputField[];
 };
 
+type TrialInputGroup = {
+  kind: "trial";
+  title: string;
+  note?: string;
+  trialField: InputField;
+  fields: InputField[];
+  fieldsRowClass?: string;
+};
+
+type InputGroup = StandardInputGroup | TrialInputGroup;
+
 const inputGroups: InputGroup[] = [
   {
+    kind: "fields",
     title: "開始前",
     fields: [{ key: "beforeGames", label: "G数" }]
   },
   {
+    kind: "fields",
     title: "現在",
     fields: [{ key: "currentGames", label: "G数" }]
   },
   {
+    kind: "fields",
     title: "小役",
     note: "3役合算・リーチ目で推測",
     fields: [
@@ -114,6 +169,43 @@ const inputGroups: InputGroup[] = [
     ]
   },
   {
+    kind: "trial",
+    title: "ボイス(1G連非当選時)",
+    note: "試行回数を分母に使用",
+    trialField: {
+      key: "voiceNo1gTrials",
+      label: "試行回数",
+      unit: "回",
+      widthClass: "number-input-piece-tight"
+    },
+    fields: [
+      { key: "voiceNo1gShin", label: "シン(弱)" },
+      { key: "voiceNo1gSouther", label: "サウザー(弱)" },
+      { key: "voiceNo1gJagi", label: "ジャギ(中)" },
+      { key: "voiceNo1gAmiba", label: "アミバ(強)" }
+    ],
+    fieldsRowClass: "input-row-2"
+  },
+  {
+    kind: "trial",
+    title: "ボイス(1G連当選時)",
+    note: "試行回数を分母に使用",
+    trialField: {
+      key: "voice1gTrials",
+      label: "試行回数",
+      unit: "回",
+      widthClass: "number-input-piece-tight"
+    },
+    fields: [
+      { key: "voice1gShin", label: "シン(弱)" },
+      { key: "voice1gSouther", label: "サウザー(弱)" },
+      { key: "voice1gJagi", label: "ジャギ(中)" },
+      { key: "voice1gAmiba", label: "アミバ(強)" }
+    ],
+    fieldsRowClass: "input-row-2"
+  },
+  {
+    kind: "fields",
     title: "店情報",
     fields: [
       {
@@ -141,7 +233,14 @@ const inputGroups: InputGroup[] = [
 
 const initialValues: Record<string, string> = {
   ...Object.fromEntries(
-    inputGroups.flatMap((group) => group.fields.map((field) => [field.key, ""] as const))
+    inputGroups.flatMap((group) =>
+      group.kind === "fields"
+        ? group.fields.map((field) => [field.key, ""] as const)
+        : [
+            [group.trialField.key, ""] as const,
+            ...group.fields.map((field) => [field.key, ""] as const)
+          ]
+    )
   ),
   medalRent: "46",
   exchangeRate: "5.0"
@@ -183,6 +282,24 @@ const specGroups: ReadonlyArray<{
       { label: "リーチ目", key: "reachEye" },
       { label: "全レア小役合算", key: "allRareTotal" }
     ]
+  },
+  {
+    title: "ボイス出現率(1G連非当選時)",
+    columns: [
+      { label: "シン(弱)", key: "voiceNo1gShin" },
+      { label: "サウザー(弱)", key: "voiceNo1gSouther" },
+      { label: "ジャギ(中)", key: "voiceNo1gJagi" },
+      { label: "アミバ(強)", key: "voiceNo1gAmiba" }
+    ]
+  },
+  {
+    title: "ボイス出現率(1G連当選時)",
+    columns: [
+      { label: "シン(弱)", key: "voice1gShin" },
+      { label: "サウザー(弱)", key: "voice1gSouther" },
+      { label: "ジャギ(中)", key: "voice1gJagi" },
+      { label: "アミバ(強)", key: "voice1gAmiba" }
+    ]
   }
 ];
 
@@ -192,7 +309,48 @@ type DetailMetricKey =
   | "middleCherryTotal"
   | "weakSuika"
   | "strongSuikaTotal"
-  | "reachEye";
+  | "reachEye"
+  | "voiceNo1gShin"
+  | "voiceNo1gSouther"
+  | "voiceNo1gJagi"
+  | "voiceNo1gAmiba"
+  | "voice1gShin"
+  | "voice1gSouther"
+  | "voice1gJagi"
+  | "voice1gAmiba";
+
+type VoiceCategoryConfig = {
+  title: string;
+  trialKey: string;
+  items: ReadonlyArray<{
+    key: string;
+    label: string;
+    metricKey: DetailMetricKey;
+  }>;
+};
+
+const voiceCategoryConfigs: readonly VoiceCategoryConfig[] = [
+  {
+    title: "ボイス(1G連非当選時)",
+    trialKey: "voiceNo1gTrials",
+    items: [
+      { key: "voiceNo1gShin", label: "シン", metricKey: "voiceNo1gShin" },
+      { key: "voiceNo1gSouther", label: "サウザー", metricKey: "voiceNo1gSouther" },
+      { key: "voiceNo1gJagi", label: "ジャギ", metricKey: "voiceNo1gJagi" },
+      { key: "voiceNo1gAmiba", label: "アミバ", metricKey: "voiceNo1gAmiba" }
+    ]
+  },
+  {
+    title: "ボイス(1G連当選時)",
+    trialKey: "voice1gTrials",
+    items: [
+      { key: "voice1gShin", label: "シン", metricKey: "voice1gShin" },
+      { key: "voice1gSouther", label: "サウザー", metricKey: "voice1gSouther" },
+      { key: "voice1gJagi", label: "ジャギ", metricKey: "voice1gJagi" },
+      { key: "voice1gAmiba", label: "アミバ", metricKey: "voice1gAmiba" }
+    ]
+  }
+];
 
 function parseRate(value: string) {
   const trimmed = value.replace("1/", "");
@@ -224,6 +382,14 @@ const settingRates = settings.map((setting) => ({
   weakSuika: parseRate(setting.weakSuika),
   strongSuikaTotal: parseRate(setting.strongSuikaTotal),
   reachEye: parseRate(setting.reachEye),
+  voiceNo1gShin: parsePayoutRate(setting.voiceNo1gShin),
+  voiceNo1gSouther: parsePayoutRate(setting.voiceNo1gSouther),
+  voiceNo1gJagi: parsePayoutRate(setting.voiceNo1gJagi),
+  voiceNo1gAmiba: parsePayoutRate(setting.voiceNo1gAmiba),
+  voice1gShin: parsePayoutRate(setting.voice1gShin),
+  voice1gSouther: parsePayoutRate(setting.voice1gSouther),
+  voice1gJagi: parsePayoutRate(setting.voice1gJagi),
+  voice1gAmiba: parsePayoutRate(setting.voice1gAmiba),
   payoutRate: parsePayoutRate(setting.payout),
   payoutText: setting.payout
 }));
@@ -253,6 +419,14 @@ function formatProbability(count: number, base: number) {
   }
 
   return `1/${formatDenominator(base / count)}`;
+}
+
+function formatOccurrencePercent(count: number, base: number) {
+  if (count < 0 || base <= 0 || count > base) {
+    return "-";
+  }
+
+  return `${((count / base) * 100).toFixed(1)}%`;
 }
 
 function formatYen(value: number) {
@@ -329,6 +503,62 @@ function calculateLogBinomialProbability(
   );
 }
 
+// 1回のボイス抽選で排反に出現する各示唆キャラとその他（デフォルト等）を多項分布で評価する
+function calculateLogMultinomialProbability(
+  counts: number[],
+  probabilities: number[],
+  totalCount: number
+) {
+  if (totalCount < 0) {
+    return Number.NEGATIVE_INFINITY;
+  }
+
+  const sumCount = counts.reduce((sum, value) => sum + value, 0);
+
+  if (sumCount < 0 || sumCount > totalCount) {
+    return Number.NEGATIVE_INFINITY;
+  }
+
+  const sumProbability = probabilities.reduce((sum, value) => sum + value, 0);
+  const otherCount = totalCount - sumCount;
+  const otherProbability = 1 - sumProbability;
+
+  if (otherProbability < 0) {
+    return Number.NEGATIVE_INFINITY;
+  }
+
+  let logValue = 0;
+
+  for (let index = 0; index < counts.length; index += 1) {
+    const count = counts[index];
+    const probability = probabilities[index];
+
+    if (count < 0) {
+      return Number.NEGATIVE_INFINITY;
+    }
+
+    if (count === 0) {
+      continue;
+    }
+
+    if (probability <= 0) {
+      return Number.NEGATIVE_INFINITY;
+    }
+
+    logValue += count * Math.log(probability);
+  }
+
+  if (otherCount > 0) {
+    if (otherProbability <= 0) {
+      return Number.NEGATIVE_INFINITY;
+    }
+
+    logValue += otherCount * Math.log(otherProbability);
+  }
+
+  return logValue;
+}
+
 function normalizeLogWeights(logValues: number[]) {
   const finiteValues = logValues.filter(Number.isFinite);
 
@@ -368,9 +598,10 @@ function buildDetailColumn(
   metricKey: DetailMetricKey,
   count: number,
   base: number,
-  hasInput: boolean
+  hasInput: boolean,
+  summaryStyle: "frequency" | "percent" = "frequency"
 ) {
-  if (!hasInput) {
+  if (!hasInput || base <= 0) {
     return {
       label,
       summaryText: "未入力",
@@ -389,11 +620,75 @@ function buildDetailColumn(
 
   return {
     label,
-    summaryText: `${count} (${formatProbability(count, base)})`,
+    summaryText:
+      summaryStyle === "percent"
+        ? `${count}回 (${formatOccurrencePercent(count, base)})`
+        : `${count} (${formatProbability(count, base)})`,
     values: settingRates.map((setting, index) => ({
       label: setting.label,
       value: formatPercent(probabilities[index])
     }))
+  };
+}
+
+function buildVoiceGroupDetail(
+  config: VoiceCategoryConfig,
+  trials: number,
+  counts: number[],
+  hasValidTrials: boolean
+) {
+  if (!hasValidTrials) {
+    return {
+      title: config.title,
+      headerText: "0回",
+      columns: [
+        {
+          label: "全体",
+          summaryText: "未入力",
+          values: settings.map((setting) => ({
+            label: setting.setting,
+            value: "-"
+          }))
+        },
+        ...config.items.map((item) => ({
+          label: item.label,
+          summaryText: "未入力",
+          values: settings.map((setting) => ({
+            label: setting.setting,
+            value: "-"
+          }))
+        }))
+      ]
+    };
+  }
+
+  const hintTotal = counts.reduce((sum, value) => sum + value, 0);
+  const overallProbabilities = normalizeLogWeights(
+    settingRates.map((setting) =>
+      calculateLogMultinomialProbability(
+        counts,
+        config.items.map((item) => setting[item.metricKey]),
+        trials
+      )
+    )
+  );
+
+  return {
+    title: config.title,
+    headerText: `${trials}回`,
+    columns: [
+      {
+        label: "全体",
+        summaryText: `示唆${hintTotal}回 (${formatOccurrencePercent(hintTotal, trials)})`,
+        values: settingRates.map((setting, index) => ({
+          label: setting.label,
+          value: formatPercent(overallProbabilities[index])
+        }))
+      },
+      ...config.items.map((item, index) =>
+        buildDetailColumn(item.label, item.metricKey, counts[index], trials, true, "percent")
+      )
+    ]
   };
 }
 
@@ -519,9 +814,34 @@ export default function HokutoPage() {
     const hasReachEyeInput = reachEyeRaw.trim() !== "";
     const hasSuikaInput = hasWeakSuikaInput || hasStrongSuikaInput;
     const hasRareRoleInput = hasMiddleCherryInput || hasSuikaInput;
-    const hasAnyEstimateInput = hasRareRoleInput || hasReachEyeInput;
 
-    if (!hasCurrentGamesInput) {
+    const voiceInputs = voiceCategoryConfigs.map((config) => {
+      const trialsRaw = inputValues[config.trialKey] ?? "";
+      const hasTrialsInput = trialsRaw.trim() !== "";
+      const trials = toNumber(trialsRaw);
+      const itemRaws = config.items.map((item) => inputValues[item.key] ?? "");
+      const hasAnyItemInput = itemRaws.some((raw) => raw.trim() !== "");
+      const counts = itemRaws.map(toNumber);
+      const sumCount = counts.reduce((sum, value) => sum + value, 0);
+
+      return {
+        config,
+        hasTrialsInput,
+        trials,
+        itemRaws,
+        hasAnyItemInput,
+        counts,
+        sumCount,
+        hasValidTrials: hasTrialsInput && trials > 0
+      };
+    });
+
+    const hasAnyVoiceInput = voiceInputs.some(
+      (voice) => voice.hasTrialsInput || voice.hasAnyItemInput
+    );
+    const hasValidVoiceInput = voiceInputs.some((voice) => voice.hasValidTrials);
+
+    if (!hasCurrentGamesInput && !hasAnyVoiceInput) {
       resetResults();
       return;
     }
@@ -532,24 +852,43 @@ export default function HokutoPage() {
     const weakSuika = toNumber(weakSuikaRaw);
     const strongSuika = toNumber(strongSuikaRaw);
     const reachEye = toNumber(reachEyeRaw);
+
     const integerInputs = [
       ...(hasBeforeGamesInput ? [beforeGames] : []),
-      currentGames,
+      ...(hasCurrentGamesInput ? [currentGames] : []),
       ...(hasMiddleCherryInput ? [middleCherry] : []),
       ...(hasWeakSuikaInput ? [weakSuika] : []),
       ...(hasStrongSuikaInput ? [strongSuika] : []),
-      ...(hasReachEyeInput ? [reachEye] : [])
+      ...(hasReachEyeInput ? [reachEye] : []),
+      ...voiceInputs.flatMap((voice) => [
+        ...(voice.hasTrialsInput ? [voice.trials] : []),
+        ...voice.counts.filter((_, index) => voice.itemRaws[index].trim() !== "")
+      ])
     ];
 
     if (integerInputs.some((value) => value < 0 || !Number.isInteger(value))) {
       resetResults();
-      setErrorMessage("G数と小役回数は0以上の整数で入力してください。");
+      setErrorMessage("G数・小役回数・ボイス回数は0以上の整数で入力してください。");
       return;
     }
 
-    const practiceGames = currentGames - beforeGames;
+    for (const voice of voiceInputs) {
+      if (!voice.hasTrialsInput && voice.hasAnyItemInput) {
+        resetResults();
+        setErrorMessage(`${voice.config.title}の試行回数を入力してください。`);
+        return;
+      }
 
-    if (practiceGames <= 0) {
+      if (voice.hasTrialsInput && voice.sumCount > voice.trials) {
+        resetResults();
+        setErrorMessage(`${voice.config.title}の合計回数は試行回数以下にしてください。`);
+        return;
+      }
+    }
+
+    const practiceGames = hasCurrentGamesInput ? currentGames - beforeGames : 0;
+
+    if (hasCurrentGamesInput && practiceGames <= 0) {
       resetResults();
       setErrorMessage("現在のG数は開始前のG数より大きい値を入力してください。");
       return;
@@ -558,15 +897,25 @@ export default function HokutoPage() {
     const suikaTotal = weakSuika + strongSuika;
     const rareRoleTotal = middleCherry + suikaTotal;
 
-    if (hasRareRoleInput && rareRoleTotal > practiceGames) {
+    if (hasCurrentGamesInput && hasRareRoleInput && rareRoleTotal > practiceGames) {
       resetResults();
       setErrorMessage("中段チェリー・弱スイカ・強スイカの合計回数は実践G数以下にしてください。");
       return;
     }
 
-    if (hasReachEyeInput && reachEye > practiceGames) {
+    if (hasCurrentGamesInput && hasReachEyeInput && reachEye > practiceGames) {
       resetResults();
       setErrorMessage("リーチ目の回数は実践G数以下にしてください。");
+      return;
+    }
+
+    const hasValidRareRoleInput = hasCurrentGamesInput && hasRareRoleInput;
+    const hasValidReachEyeInput = hasCurrentGamesInput && hasReachEyeInput;
+    const hasAnyEstimateInput =
+      hasValidRareRoleInput || hasValidReachEyeInput || hasValidVoiceInput;
+
+    if (!hasCurrentGamesInput && !hasValidVoiceInput) {
+      resetResults();
       return;
     }
 
@@ -598,14 +947,14 @@ export default function HokutoPage() {
             "rareRoleTotal",
             rareRoleTotal,
             practiceGames,
-            hasRareRoleInput
+            hasValidRareRoleInput
           ),
           buildDetailColumn(
             "弱&強スイカ合算",
             "suikaTotal",
             suikaTotal,
             practiceGames,
-            hasSuikaInput
+            hasCurrentGamesInput && hasSuikaInput
           )
         ]
       },
@@ -618,31 +967,34 @@ export default function HokutoPage() {
             "middleCherryTotal",
             middleCherry,
             practiceGames,
-            hasMiddleCherryInput
+            hasCurrentGamesInput && hasMiddleCherryInput
           ),
           buildDetailColumn(
             "弱スイカ",
             "weakSuika",
             weakSuika,
             practiceGames,
-            hasWeakSuikaInput
+            hasCurrentGamesInput && hasWeakSuikaInput
           ),
           buildDetailColumn(
             "強スイカ",
             "strongSuikaTotal",
             strongSuika,
             practiceGames,
-            hasStrongSuikaInput
+            hasCurrentGamesInput && hasStrongSuikaInput
           ),
           buildDetailColumn(
             "リーチ目",
             "reachEye",
             reachEye,
             practiceGames,
-            hasReachEyeInput
+            hasValidReachEyeInput
           )
         ]
-      }
+      },
+      ...voiceInputs.map((voice) =>
+        buildVoiceGroupDetail(voice.config, voice.trials, voice.counts, voice.hasValidTrials)
+      )
     ]);
 
     if (!hasAnyEstimateInput) {
@@ -664,12 +1016,12 @@ export default function HokutoPage() {
       return;
     }
 
-    // 総合推測は入力済みの「中段チェリー+弱&強スイカ合算」と「リーチ目」を掛け合わせて計算する
+    // 総合推測は入力済みの「中段チェリー+弱&強スイカ合算」「リーチ目」「ボイス(非当選時・当選時)」を掛け合わせて計算する
     const probabilities = normalizeLogWeights(
       settingRates.map((setting) => {
         let logValue = 0;
 
-        if (hasRareRoleInput) {
+        if (hasValidRareRoleInput) {
           logValue += calculateLogBinomialProbability(
             rareRoleTotal,
             practiceGames,
@@ -677,9 +1029,19 @@ export default function HokutoPage() {
           );
         }
 
-        if (hasReachEyeInput) {
+        if (hasValidReachEyeInput) {
           logValue += calculateLogBinomialProbability(reachEye, practiceGames, setting.reachEye);
         }
+
+        voiceInputs.forEach((voice) => {
+          if (voice.hasValidTrials) {
+            logValue += calculateLogMultinomialProbability(
+              voice.counts,
+              voice.config.items.map((item) => setting[item.metricKey]),
+              voice.trials
+            );
+          }
+        });
 
         return logValue;
       })
@@ -698,9 +1060,9 @@ export default function HokutoPage() {
       return {
         label: row.label,
         payoutText: row.payoutText,
-        expectationText: formatYen(row.expectedYen),
+        expectationText: hasCurrentGamesInput ? formatYen(row.expectedYen) : "-",
         probabilityText: formatPercent(probability),
-        weightedText: formatYen(row.expectedYen * probability)
+        weightedText: hasCurrentGamesInput ? formatYen(row.expectedYen * probability) : "-"
       };
     });
 
@@ -712,15 +1074,17 @@ export default function HokutoPage() {
       (sum, row, index) => sum + row.payoutRate * probabilities[index],
       0
     );
-    const hourlyExpectedYen = (totalExpectedYen * 700) / practiceGames;
+    const hourlyExpectedYen = hasCurrentGamesInput
+      ? (totalExpectedYen * 700) / practiceGames
+      : 700 * 3 * yenPerMedal * (totalExpectedPayoutRate - 1);
 
     setSettingExpectationTable({
-      headerText: `${practiceGames}G`,
+      headerText: hasCurrentGamesInput ? `${practiceGames}G` : "G数未入力",
       payoutHeaderText: "公表値",
       hourlyText: formatHourlyYen(hourlyExpectedYen),
       rows: expectationRows,
       totalPayoutText: formatPayout(totalExpectedPayoutRate),
-      totalText: formatYen(totalExpectedYen)
+      totalText: hasCurrentGamesInput ? formatYen(totalExpectedYen) : "-"
     });
   };
 
@@ -742,35 +1106,100 @@ export default function HokutoPage() {
                 <p className="group-title">【{group.title}】</p>
                 {group.note ? <p className="group-note">{group.note}</p> : null}
               </div>
-              <div className={`input-row input-row-${Math.min(group.fields.length, 3)}`}>
-                {group.fields.map((field) => (
-                  <div className="input-field-wrap" key={field.key}>
-                    <label className="input-field">
-                      <span className="input-label">{field.label}</span>
-                      <span className="input-control">
-                        <input
-                          className={`number-input${field.widthClass ? ` ${field.widthClass}` : ""}`}
-                          type="number"
-                          inputMode={field.keyboard ?? "numeric"}
-                          min="0"
-                          step={field.keyboard === "decimal" ? "0.1" : "1"}
-                          value={inputValues[field.key] ?? ""}
-                          onChange={(event) =>
-                            setInputValues((current) => ({
-                              ...current,
-                              [field.key]: event.target.value
-                            }))
-                          }
-                        />
-                        {field.unit ? <span className="input-unit">{field.unit}</span> : null}
-                        {liveFieldTexts[field.key] ? (
-                          <span className="input-live-text">{liveFieldTexts[field.key]}</span>
-                        ) : null}
-                      </span>
-                    </label>
+              {group.kind === "fields" ? (
+                <div className={`input-row input-row-${Math.min(group.fields.length, 3)}`}>
+                  {group.fields.map((field) => (
+                    <div className="input-field-wrap" key={field.key}>
+                      <label className="input-field">
+                        <span className="input-label">{field.label}</span>
+                        <span className="input-control">
+                          <input
+                            className={`number-input${field.widthClass ? ` ${field.widthClass}` : ""}`}
+                            type="number"
+                            inputMode={field.keyboard ?? "numeric"}
+                            min="0"
+                            step={field.keyboard === "decimal" ? "0.1" : "1"}
+                            value={inputValues[field.key] ?? ""}
+                            onChange={(event) =>
+                              setInputValues((current) => ({
+                                ...current,
+                                [field.key]: event.target.value
+                              }))
+                            }
+                          />
+                          {field.unit ? <span className="input-unit">{field.unit}</span> : null}
+                          {liveFieldTexts[field.key] ? (
+                            <span className="input-live-text">{liveFieldTexts[field.key]}</span>
+                          ) : null}
+                        </span>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="input-row input-row-1">
+                    <div className="input-field-wrap">
+                      <label className="input-field">
+                        <span className="input-label">{group.trialField.label}</span>
+                        <span className="input-control">
+                          <input
+                            className={`number-input${
+                              group.trialField.widthClass ? ` ${group.trialField.widthClass}` : ""
+                            }`}
+                            type="number"
+                            inputMode="numeric"
+                            min="0"
+                            step="1"
+                            value={inputValues[group.trialField.key] ?? ""}
+                            onChange={(event) =>
+                              setInputValues((current) => ({
+                                ...current,
+                                [group.trialField.key]: event.target.value
+                              }))
+                            }
+                          />
+                          {group.trialField.unit ? (
+                            <span className="input-unit">{group.trialField.unit}</span>
+                          ) : null}
+                        </span>
+                      </label>
+                    </div>
                   </div>
-                ))}
-              </div>
+                  <div
+                    className={`input-row ${
+                      group.fieldsRowClass ?? `input-row-${Math.min(group.fields.length, 3)}`
+                    }`}
+                  >
+                    {group.fields.map((field) => (
+                      <div className="input-field-wrap" key={field.key}>
+                        <label className="input-field">
+                          <span className="input-label">{field.label}</span>
+                          <span className="input-control">
+                            <input
+                              className={`number-input${
+                                field.widthClass ? ` ${field.widthClass}` : ""
+                              }`}
+                              type="number"
+                              inputMode="numeric"
+                              min="0"
+                              step="1"
+                              value={inputValues[field.key] ?? ""}
+                              onChange={(event) =>
+                                setInputValues((current) => ({
+                                  ...current,
+                                  [field.key]: event.target.value
+                                }))
+                              }
+                            />
+                            {field.unit ? <span className="input-unit">{field.unit}</span> : null}
+                          </span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
           ))}
         </form>
