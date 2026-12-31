@@ -11,6 +11,7 @@ const machineLinks = [
   { href: "/ultramiraclejuggler", label: "ウルトラミラクルジャグラー", isJuggler: true },
   { href: "/happyjuggler", label: "ハッピージャグラーVⅢ", isJuggler: true },
   { href: "/kabaneri2", label: "Lカバネリ 海門決戦", isJuggler: false },
+  { href: "/hokuto", label: "スマスロ北斗の拳", isJuggler: false },
   { href: "/lhanabi", label: "スマスロ Lハナビ", isJuggler: false },
   { href: "/shinhanabi", label: "新ハナビ", isJuggler: false },
   { href: "/hanabi", label: "ハナビBH", isJuggler: false },
