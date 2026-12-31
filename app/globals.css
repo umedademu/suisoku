@@ -955,13 +955,46 @@ a {
   padding: 6px 10px;
 }
 
+.hokuto-voice-counter-row .character-point-button.hokuto-voice-button-with-quote {
+  align-content: center;
+  row-gap: 4px;
+  column-gap: 6px;
+  min-height: 68px;
+  padding: 7px 10px;
+}
+
 .hokuto-voice-counter-row .character-point-minus-button {
+  height: 100%;
   min-height: 58px;
 }
 
 .hokuto-voice-counter-row .character-point-button-name {
   font-size: 0.84rem;
   line-height: 1.15;
+}
+
+.hokuto-voice-counter-row .hokuto-voice-button-with-quote .character-point-button-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 3px;
+  row-gap: 1px;
+}
+
+.hokuto-voice-button-hint {
+  font-size: 0.68rem;
+  font-weight: 700;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+
+.hokuto-voice-button-quote {
+  grid-column: 1 / -1;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.3;
+  opacity: 0.95;
+  overflow-wrap: anywhere;
 }
 
 .hokuto-voice-counter-row .character-point-button-count {
@@ -3879,10 +3912,11 @@ a {
   }
 
   .hokuto-voice-counter-row {
-    gap: 6px;
+    gap: 5px;
   }
 
   .hokuto-voice-counter-row .character-point-column .character-point-panel {
+    padding: 5px;
     gap: 5px;
   }
 
@@ -3890,22 +3924,52 @@ a {
     gap: 5px;
   }
 
+  .hokuto-voice-counter-row .character-point-column .character-point-control {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .hokuto-voice-counter-row .character-point-column .character-point-control-minus-right {
+    grid-template-columns: minmax(0, 1fr) 26px;
+  }
+
   .hokuto-voice-counter-row .character-point-column .character-point-button {
     min-height: 52px;
-    padding: 5px 6px;
-    gap: 4px;
+    padding: 5px 5px;
+    gap: 3px;
+  }
+
+  .hokuto-voice-counter-row
+    .character-point-column
+    .character-point-button.hokuto-voice-button-with-quote {
+    min-height: 62px;
+    padding: 5px 5px;
+    row-gap: 3px;
+    column-gap: 3px;
   }
 
   .hokuto-voice-counter-row .character-point-column .character-point-minus-button {
+    height: 100%;
     min-height: 52px;
+    font-size: 0.92rem;
+    padding: 0 2px;
   }
 
   .hokuto-voice-counter-row .character-point-column .character-point-button-name {
     font-size: 0.68rem;
   }
 
+  .hokuto-voice-counter-row .hokuto-voice-button-hint {
+    font-size: 0.56rem;
+  }
+
+  .hokuto-voice-counter-row .hokuto-voice-button-quote {
+    font-size: 0.56rem;
+    line-height: 1.24;
+  }
+
   .hokuto-voice-counter-row .character-point-column .character-point-button-count {
-    font-size: 1.2rem;
+    font-size: 1.18rem;
   }
 
   .hokuto-voice-counter-row .hokuto-counter-button-sub {

@@ -1411,6 +1411,7 @@ type HokutoCounterButtonConfig = {
   countKey: HokutoCounterKey;
   label: string;
   subLabel?: string;
+  quote?: string;
   atGamesStep?: number;
   tone: HokutoCounterButtonTone;
   minusClassName?: string;
@@ -1607,6 +1608,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voiceNo1gShin",
         label: "シン",
         subLabel: "弱",
+        quote: "「おまえが思っているほど北斗神拳は無敵ではない」",
         tone: "voice-shin",
         minusClassName: "hokuto-voice-minus-shin"
       },
@@ -1614,6 +1616,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voiceNo1gSouther",
         label: "サウザー",
         subLabel: "弱",
+        quote: "「退かぬ！媚びぬ！省みぬ！」",
         tone: "voice-souther",
         minusClassName: "hokuto-voice-minus-souther"
       },
@@ -1621,6 +1624,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voiceNo1gJagi",
         label: "ジャギ",
         subLabel: "中",
+        quote: "「ケンシロウ おれの名を言ってみろ！」",
         tone: "voice-jagi",
         minusClassName: "hokuto-voice-minus-jagi"
       },
@@ -1628,6 +1632,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voiceNo1gAmiba",
         label: "アミバ",
         subLabel: "強",
+        quote: "「ふむ…この秘孔ではないらしい…」",
         tone: "voice-amiba",
         minusClassName: "hokuto-voice-minus-amiba"
       },
@@ -1635,6 +1640,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voiceNo1gKenshiro",
         label: "ケンシロウ",
         subLabel: "4以上",
+        quote: "「戦うのが北斗神拳伝承者としての宿命だ!!」",
         tone: "voice-kenshiro",
         minusClassName: "hokuto-voice-minus-kenshiro"
       },
@@ -1642,6 +1648,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voiceNo1gYuria",
         label: "ユリア",
         subLabel: "5以上",
+        quote: "「まちつづけるのがわたしの宿命 そしてケンとの約束」",
         tone: "voice-yuria",
         minusClassName: "hokuto-voice-minus-yuria"
       }
@@ -1665,6 +1672,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voice1gShin",
         label: "シン",
         subLabel: "弱",
+        quote: "「おまえが思っているほど北斗神拳は無敵ではない」",
         tone: "voice-shin",
         minusClassName: "hokuto-voice-minus-shin"
       },
@@ -1672,6 +1680,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voice1gSouther",
         label: "サウザー",
         subLabel: "弱",
+        quote: "「退かぬ！媚びぬ！省みぬ！」",
         tone: "voice-souther",
         minusClassName: "hokuto-voice-minus-souther"
       },
@@ -1679,6 +1688,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voice1gJagi",
         label: "ジャギ",
         subLabel: "中",
+        quote: "「ケンシロウ おれの名を言ってみろ！」",
         tone: "voice-jagi",
         minusClassName: "hokuto-voice-minus-jagi"
       },
@@ -1686,6 +1696,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voice1gAmiba",
         label: "アミバ",
         subLabel: "強",
+        quote: "「ふむ…この秘孔ではないらしい…」",
         tone: "voice-amiba",
         minusClassName: "hokuto-voice-minus-amiba"
       },
@@ -1693,6 +1704,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voice1gKenshiro",
         label: "ケンシロウ",
         subLabel: "4以上",
+        quote: "「戦うのが北斗神拳伝承者としての宿命だ!!」",
         tone: "voice-kenshiro",
         minusClassName: "hokuto-voice-minus-kenshiro"
       },
@@ -1700,6 +1712,7 @@ const hokutoVoiceCounterColumns: readonly HokutoCounterColumnConfig[] = [
         countKey: "voice1gYuria",
         label: "ユリア",
         subLabel: "5以上",
+        quote: "「まちつづけるのがわたしの宿命 そしてケンとの約束」",
         tone: "voice-yuria",
         minusClassName: "hokuto-voice-minus-yuria"
       }
@@ -1837,7 +1850,9 @@ function HokutoCounterColumns({
                   const incrementButton = (
                     <button
                       aria-label={`${fullLabel} 1回加算（現在${count}回）`}
-                      className={`character-point-button character-point-button-${button.tone}`}
+                      className={`character-point-button character-point-button-${button.tone}${
+                        button.quote ? " hokuto-voice-button-with-quote" : ""
+                      }`}
                       type="button"
                       onClick={() =>
                         onIncrement(
@@ -1851,12 +1866,19 @@ function HokutoCounterColumns({
                       <span className="character-point-button-name">
                         {button.label}
                         {button.subLabel ? (
-                          <span className="hokuto-counter-button-sub">{button.subLabel}</span>
+                          button.quote ? (
+                            <span className="hokuto-voice-button-hint">({button.subLabel})</span>
+                          ) : (
+                            <span className="hokuto-counter-button-sub">{button.subLabel}</span>
+                          )
                         ) : null}
                       </span>
                       <span className="character-point-button-stats">
                         <span className="character-point-button-count">{count}</span>
                       </span>
+                      {button.quote ? (
+                        <span className="hokuto-voice-button-quote">{button.quote}</span>
+                      ) : null}
                     </button>
                   );
 
