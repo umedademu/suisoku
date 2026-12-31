@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE,
+  HOKUTO_AT_GAMES_PER_SHUKUMEI_BATTLE,
   parseHokutoMyslotFields,
   parseHokutoMyslotTrophySummary
 } from "../../lib/hokuto-myslot";
@@ -412,6 +414,8 @@ const initialValues: Record<string, string> = {
   ),
   myslotText: "",
   useTrophy: "1",
+  shukumeiBattleCount: "",
+  musoTenseiChanceCount: "",
   medalRent: "46",
   exchangeRate: "5.0"
 };
@@ -1238,6 +1242,8 @@ type HokutoCounterKey =
   | "atNaviHeikoBell"
   | "atNoNaviNanameBell"
   | "atNoNaviHeikoBell"
+  | "shukumeiBattleCount"
+  | "musoTenseiChanceCount"
   | "middleCherry"
   | "weakSuika"
   | "reachEye"
@@ -1250,6 +1256,8 @@ type HokutoCounterButtonTone =
   | "deep-yellow-normal"
   | "deep-yellow-navi"
   | "deep-yellow-nonavi"
+  | "bonus-orange"
+  | "bonus-blue"
   | "rare-red"
   | "rare-purple"
   | "rare-green"
@@ -1267,6 +1275,8 @@ type HokutoOperationMeterBlock = {
 type HokutoCounterButtonConfig = {
   countKey: HokutoCounterKey;
   label: string;
+  subLabel?: string;
+  atGamesStep?: number;
   tone: HokutoCounterButtonTone;
   minusClassName?: string;
 };
@@ -1274,7 +1284,7 @@ type HokutoCounterButtonConfig = {
 type HokutoCounterColumnConfig = {
   key: string;
   title?: string;
-  theme: "yellow" | "deep-yellow" | "rare-left" | "green";
+  theme: "yellow" | "deep-yellow" | "orange" | "blue" | "rare-left" | "green";
   minusPosition: "left" | "right";
   buttons: ReadonlyArray<HokutoCounterButtonConfig>;
 };
@@ -1300,6 +1310,37 @@ const hokutoBellCounterColumns: readonly HokutoCounterColumnConfig[] = [
       { countKey: "normalHeikoBell", label: "通常", tone: "deep-yellow-normal" },
       { countKey: "atNaviHeikoBell", label: "ナビあり", tone: "deep-yellow-navi" },
       { countKey: "atNoNaviHeikoBell", label: "ナビなし", tone: "deep-yellow-nonavi" }
+    ]
+  }
+];
+
+const hokutoAtBonusCounterColumns: readonly HokutoCounterColumnConfig[] = [
+  {
+    key: "shukumei",
+    theme: "orange",
+    minusPosition: "left",
+    buttons: [
+      {
+        countKey: "shukumeiBattleCount",
+        label: "宿命バトル",
+        subLabel: `+${HOKUTO_AT_GAMES_PER_SHUKUMEI_BATTLE}G`,
+        atGamesStep: HOKUTO_AT_GAMES_PER_SHUKUMEI_BATTLE,
+        tone: "bonus-orange"
+      }
+    ]
+  },
+  {
+    key: "muso-tensei-chance",
+    theme: "blue",
+    minusPosition: "right",
+    buttons: [
+      {
+        countKey: "musoTenseiChanceCount",
+        label: "無想転生チャンス",
+        subLabel: `+${HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE}G`,
+        atGamesStep: HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE,
+        tone: "bonus-blue"
+      }
     ]
   }
 ];
@@ -1424,9 +1465,10 @@ function HokutoCounterColumns({
   onIncrement: (
     key: HokutoCounterKey,
     tone: HokutoCounterButtonTone,
-    label: string
+    label: string,
+    atGamesStep?: number
   ) => void;
-  onDecrement: (key: HokutoCounterKey, label: string) => void;
+  onDecrement: (key: HokutoCounterKey, label: string, atGamesStep?: number) => void;
 }) {
   return (
     <>
@@ -1439,9 +1481,12 @@ function HokutoCounterColumns({
             <div className="character-point-button-grid">
               {column.buttons.map((button) => {
                 const count = getCount(button.countKey);
-                const fullLabel = column.title
-                  ? `${button.label} ${column.title}`
+                const displayName = button.subLabel
+                  ? `${button.label}${button.subLabel}`
                   : button.label;
+                const fullLabel = column.title
+                  ? `${displayName} ${column.title}`
+                  : displayName;
                 const decrementButton = (
                   <button
                     aria-label={`${fullLabel} 1回減らす`}
@@ -1450,7 +1495,9 @@ function HokutoCounterColumns({
                     }`}
                     disabled={count <= 0}
                     type="button"
-                    onClick={() => onDecrement(button.countKey, `${fullLabel} -1`)}
+                    onClick={() =>
+                      onDecrement(button.countKey, `${fullLabel} -1`, button.atGamesStep)
+                    }
                   >
                     −
                   </button>
@@ -1461,10 +1508,20 @@ function HokutoCounterColumns({
                     className={`character-point-button character-point-button-${button.tone}`}
                     type="button"
                     onClick={() =>
-                      onIncrement(button.countKey, button.tone, `${fullLabel} +1`)
+                      onIncrement(
+                        button.countKey,
+                        button.tone,
+                        `${fullLabel} +1`,
+                        button.atGamesStep
+                      )
                     }
                   >
-                    <span className="character-point-button-name">{button.label}</span>
+                    <span className="character-point-button-name">
+                      {button.label}
+                      {button.subLabel ? (
+                        <span className="hokuto-counter-button-sub">{button.subLabel}</span>
+                      ) : null}
+                    </span>
                     <span className="character-point-button-stats">
                       <span className="character-point-button-count">{count}</span>
                     </span>
@@ -1512,9 +1569,10 @@ function HokutoBellCounter({
   onIncrement: (
     key: HokutoCounterKey,
     tone: HokutoCounterButtonTone,
-    label: string
+    label: string,
+    atGamesStep?: number
   ) => void;
-  onDecrement: (key: HokutoCounterKey, label: string) => void;
+  onDecrement: (key: HokutoCounterKey, label: string, atGamesStep?: number) => void;
   operationMeterBlocks: HokutoOperationMeterBlock[];
   canUndo: boolean;
   canRedo: boolean;
@@ -1530,6 +1588,12 @@ function HokutoBellCounter({
       <div className="hokuto-bell-counter-grid">
         <HokutoCounterColumns
           columns={hokutoBellCounterColumns}
+          getCount={getCount}
+          onDecrement={onDecrement}
+          onIncrement={onIncrement}
+        />
+        <HokutoCounterColumns
+          columns={hokutoAtBonusCounterColumns}
           getCount={getCount}
           onDecrement={onDecrement}
           onIncrement={onIncrement}
@@ -1792,14 +1856,20 @@ export default function HokutoPage() {
   const handleBellIncrement = (
     key: HokutoCounterKey,
     tone: HokutoCounterButtonTone,
-    label: string
+    label: string,
+    atGamesStep = 0
   ) => {
     const updated = applyUndoableInputUpdate((current) => {
       const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
+      const nextAtGames =
+        atGamesStep > 0
+          ? Math.max(0, Math.floor(toNumber(current.atGames ?? ""))) + atGamesStep
+          : null;
 
       return {
         ...current,
-        [key]: String(currentCount + 1)
+        [key]: String(currentCount + 1),
+        ...(nextAtGames !== null ? { atGames: String(nextAtGames) } : {})
       };
     });
 
@@ -1808,7 +1878,11 @@ export default function HokutoPage() {
     }
   };
 
-  const handleBellDecrement = (key: HokutoCounterKey, label: string) => {
+  const handleBellDecrement = (
+    key: HokutoCounterKey,
+    label: string,
+    atGamesStep = 0
+  ) => {
     const updated = applyUndoableInputUpdate((current) => {
       const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
 
@@ -1817,10 +1891,16 @@ export default function HokutoPage() {
       }
 
       const nextCount = currentCount - 1;
+      const currentAtGames = Math.max(0, Math.floor(toNumber(current.atGames ?? "")));
+      const nextAtGames =
+        atGamesStep > 0 ? Math.max(0, currentAtGames - atGamesStep) : null;
 
       return {
         ...current,
-        [key]: nextCount > 0 ? String(nextCount) : ""
+        [key]: nextCount > 0 ? String(nextCount) : "",
+        ...(nextAtGames !== null
+          ? { atGames: nextAtGames > 0 ? String(nextAtGames) : "" }
+          : {})
       };
     });
 
@@ -1873,21 +1953,44 @@ export default function HokutoPage() {
     const parsed = parseHokutoMyslotFields(value);
 
     clearActionHistory();
-    setInputValues((current) => ({
-      ...current,
-      myslotText: value,
-      ...(parsed.totalGames === null
-        ? {}
-        : {
-            beforeGames: "0",
-            currentGames: String(parsed.totalGames)
-          }),
-      ...(parsed.normalGames === null ? {} : { normalGames: String(parsed.normalGames) }),
-      ...(parsed.atGames === null ? {} : { atGames: String(parsed.atGames) }),
-      ...(parsed.middleCherry === null ? {} : { middleCherry: String(parsed.middleCherry) }),
-      ...(parsed.weakSuika === null ? {} : { weakSuika: String(parsed.weakSuika) }),
-      ...(parsed.strongSuika === null ? {} : { strongSuika: String(parsed.strongSuika) })
-    }));
+    setInputValues((current) => {
+      const shukumeiCount = Math.max(
+        0,
+        Math.floor(toNumber(current.shukumeiBattleCount ?? ""))
+      );
+      const nextMusoTenseiCount =
+        parsed.musoTenseiChance !== null
+          ? parsed.musoTenseiChance
+          : Math.max(0, Math.floor(toNumber(current.musoTenseiChanceCount ?? "")));
+      const nextAtGames =
+        parsed.atGames !== null
+          ? parsed.atGames +
+            shukumeiCount * HOKUTO_AT_GAMES_PER_SHUKUMEI_BATTLE +
+            nextMusoTenseiCount * HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE
+          : null;
+
+      return {
+        ...current,
+        myslotText: value,
+        ...(parsed.totalGames === null
+          ? {}
+          : {
+              beforeGames: "0",
+              currentGames: String(parsed.totalGames)
+            }),
+        ...(parsed.normalGames === null ? {} : { normalGames: String(parsed.normalGames) }),
+        ...(nextAtGames === null ? {} : { atGames: String(nextAtGames) }),
+        ...(parsed.musoTenseiChance === null
+          ? {}
+          : {
+              musoTenseiChanceCount:
+                parsed.musoTenseiChance > 0 ? String(parsed.musoTenseiChance) : ""
+            }),
+        ...(parsed.middleCherry === null ? {} : { middleCherry: String(parsed.middleCherry) }),
+        ...(parsed.weakSuika === null ? {} : { weakSuika: String(parsed.weakSuika) }),
+        ...(parsed.strongSuika === null ? {} : { strongSuika: String(parsed.strongSuika) })
+      };
+    });
   };
 
   const handleClear = () => {

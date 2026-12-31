@@ -1,4 +1,6 @@
 export const HOKUTO_AT_GAMES_PER_SET = 30;
+export const HOKUTO_AT_GAMES_PER_SHUKUMEI_BATTLE = 2;
+export const HOKUTO_AT_GAMES_PER_MUSO_TENSEI_CHANCE = 15;
 
 export type HokutoTrophyKey = "gold" | "kirin" | "rainbow";
 
@@ -20,6 +22,7 @@ export type HokutoMyslotFields = {
   middleCherry: number | null;
   weakSuika: number | null;
   strongSuika: number | null;
+  musoTenseiChance: number | null;
 };
 
 export type HokutoMyslotTrophySummary = {
@@ -70,6 +73,9 @@ export function parseHokutoMyslotFields(value: string): HokutoMyslotFields {
   const strongSuikaMatch = normalizedValue.match(
     /(?:^|\n)[^\S\n]*強スイカ(?:回数)?[^\S\n]+([\d,]+)[^\S\n]*回(?=[^\S\n]*(?:\(|$|\n))/i
   );
+  const musoTenseiChanceMatch = normalizedValue.match(
+    /(?:^|\n)[^\S\n]*無想転生チャンス(?:回数)?[^\S\n]+([\d,]+)[^\S\n]*回(?=[^\S\n]*(?:\(|$|\n))/i
+  );
 
   const totalGames = parseNonNegativeInteger(totalGamesMatch?.[1]);
   const normalGames = parseNonNegativeInteger(normalGamesMatch?.[1]);
@@ -79,6 +85,7 @@ export function parseHokutoMyslotFields(value: string): HokutoMyslotFields {
   const middleCherry = parseNonNegativeInteger(middleCherryMatch?.[1]);
   const weakSuika = parseNonNegativeInteger(weakSuikaMatch?.[1]);
   const strongSuika = parseNonNegativeInteger(strongSuikaMatch?.[1]);
+  const musoTenseiChance = parseNonNegativeInteger(musoTenseiChanceMatch?.[1]);
 
   return {
     totalGames,
@@ -87,7 +94,8 @@ export function parseHokutoMyslotFields(value: string): HokutoMyslotFields {
     atGames,
     middleCherry,
     weakSuika,
-    strongSuika
+    strongSuika,
+    musoTenseiChance
   };
 }
 

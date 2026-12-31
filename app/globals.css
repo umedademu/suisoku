@@ -891,6 +891,25 @@ a {
   background: rgba(248, 236, 244, 0.8);
 }
 
+.character-point-panel-orange {
+  border: 1px solid rgba(204, 102, 24, 0.3);
+  background: rgba(254, 239, 224, 0.84);
+}
+
+.character-point-panel-blue {
+  border: 1px solid rgba(35, 104, 178, 0.28);
+  background: rgba(230, 242, 254, 0.84);
+}
+
+.hokuto-counter-button-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.1;
+  opacity: 0.94;
+}
+
 .hokuto-bell-history-actions {
   grid-column: 1 / -1;
   display: grid;
@@ -1076,6 +1095,14 @@ a {
 
 .kabaneri-operation-meter-block-rare-deep-green {
   background: linear-gradient(135deg, #276e35, #12461f);
+}
+
+.kabaneri-operation-meter-block-bonus-orange {
+  background: linear-gradient(135deg, #f28a2e, #d45b12);
+}
+
+.kabaneri-operation-meter-block-bonus-blue {
+  background: linear-gradient(135deg, #3c8be0, #1b60b0);
 }
 
 .kabaneri-operation-meter-block-gray {
@@ -1345,6 +1372,18 @@ a {
 .character-point-panel .character-point-minus-button.hokuto-rare-minus-deep-green {
   border-color: #154720;
   background: linear-gradient(180deg, #276333, #13401e);
+  color: #ffffff;
+}
+
+.character-point-panel-orange .character-point-minus-button {
+  border-color: #a8490d;
+  background: linear-gradient(180deg, #df7c2a, #b34c0e);
+  color: #ffffff;
+}
+
+.character-point-panel-blue .character-point-minus-button {
+  border-color: #195190;
+  background: linear-gradient(180deg, #3a7dc9, #1b5294);
   color: #ffffff;
 }
 
@@ -1872,6 +1911,28 @@ a {
 .character-point-panel-rare-left .character-point-button-rare-purple:focus-visible,
 .character-point-panel-rare-left .hokuto-rare-minus-purple:focus-visible {
   outline: 3px solid rgba(91, 44, 134, 0.3);
+}
+
+.character-point-button-bonus-orange {
+  border-color: #c25510;
+  background: linear-gradient(135deg, #f28a2e, #d45b12);
+  box-shadow: 0 4px 10px rgba(212, 91, 18, 0.25);
+}
+
+.character-point-button-bonus-blue {
+  border-color: #1c5ea8;
+  background: linear-gradient(135deg, #3c8be0, #1b60b0);
+  box-shadow: 0 4px 10px rgba(27, 96, 176, 0.25);
+}
+
+.character-point-panel-orange .character-point-button:focus-visible,
+.character-point-panel-orange .character-point-minus-button:focus-visible {
+  outline: 3px solid rgba(204, 102, 24, 0.34);
+}
+
+.character-point-panel-blue .character-point-button:focus-visible,
+.character-point-panel-blue .character-point-minus-button:focus-visible {
+  outline: 3px solid rgba(35, 104, 178, 0.34);
 }
 
 .character-point-button-name {
@@ -3475,6 +3536,10 @@ a {
 
   .hokuto-bell-history-actions {
     gap: 5px;
+  }
+
+  .hokuto-counter-button-sub {
+    font-size: 0.62rem;
   }
 
   .character-light-rate-total-value {
