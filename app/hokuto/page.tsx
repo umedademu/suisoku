@@ -14,6 +14,8 @@ function interpolateLinearRate(minRate: number, maxRate: number, stepIndex: numb
   return minRate + ((maxRate - minRate) * stepIndex) / 4;
 }
 
+const AT_NAVI_HEIKO_RATIO_MIN_RATE = 1 / 12.4; // 11.4:1
+const AT_NAVI_HEIKO_RATIO_MAX_RATE = 1 / 9; // 8.0:1
 const AT_NO_NAVI_NANAME_MIN_RATE = 1 / 170;
 const AT_NO_NAVI_NANAME_MAX_RATE = 1 / 105;
 const AT_NO_NAVI_HEIKO_MIN_RATE = 1 / 400;
@@ -21,6 +23,14 @@ const AT_NO_NAVI_HEIKO_MAX_RATE = 1 / 210;
 
 function formatSingleDecimalDenominator(rate: number) {
   return `1/${(1 / rate).toFixed(1)}`;
+}
+
+function formatRatioToOne(heikoRate: number) {
+  return `${((1 - heikoRate) / heikoRate).toFixed(2)}:1`;
+}
+
+function formatTwoDecimalPercent(rate: number) {
+  return `${(rate * 100).toFixed(2)}%`;
 }
 
 const settings = [
@@ -41,6 +51,11 @@ const settings = [
     normalBellRatioText: "10.00:1",
     normalHeikoBellPercent: "9.09%",
     normalHeikoBellRate: 32 / 352,
+    atNaviHeikoBellRate: interpolateLinearRate(
+      AT_NAVI_HEIKO_RATIO_MIN_RATE,
+      AT_NAVI_HEIKO_RATIO_MAX_RATE,
+      0
+    ),
     atNoNaviNanameRate: interpolateLinearRate(
       AT_NO_NAVI_NANAME_MIN_RATE,
       AT_NO_NAVI_NANAME_MAX_RATE,
@@ -77,6 +92,11 @@ const settings = [
     normalBellRatioText: "9.06:1",
     normalHeikoBellPercent: "9.94%",
     normalHeikoBellRate: 35 / 352,
+    atNaviHeikoBellRate: interpolateLinearRate(
+      AT_NAVI_HEIKO_RATIO_MIN_RATE,
+      AT_NAVI_HEIKO_RATIO_MAX_RATE,
+      1
+    ),
     atNoNaviNanameRate: interpolateLinearRate(
       AT_NO_NAVI_NANAME_MIN_RATE,
       AT_NO_NAVI_NANAME_MAX_RATE,
@@ -113,6 +133,11 @@ const settings = [
     normalBellRatioText: "8.26:1",
     normalHeikoBellPercent: "10.80%",
     normalHeikoBellRate: 38 / 352,
+    atNaviHeikoBellRate: interpolateLinearRate(
+      AT_NAVI_HEIKO_RATIO_MIN_RATE,
+      AT_NAVI_HEIKO_RATIO_MAX_RATE,
+      2
+    ),
     atNoNaviNanameRate: interpolateLinearRate(
       AT_NO_NAVI_NANAME_MIN_RATE,
       AT_NO_NAVI_NANAME_MAX_RATE,
@@ -149,6 +174,11 @@ const settings = [
     normalBellRatioText: "7.59:1",
     normalHeikoBellPercent: "11.65%",
     normalHeikoBellRate: 41 / 352,
+    atNaviHeikoBellRate: interpolateLinearRate(
+      AT_NAVI_HEIKO_RATIO_MIN_RATE,
+      AT_NAVI_HEIKO_RATIO_MAX_RATE,
+      3
+    ),
     atNoNaviNanameRate: interpolateLinearRate(
       AT_NO_NAVI_NANAME_MIN_RATE,
       AT_NO_NAVI_NANAME_MAX_RATE,
@@ -185,6 +215,11 @@ const settings = [
     normalBellRatioText: "7.00:1",
     normalHeikoBellPercent: "12.50%",
     normalHeikoBellRate: 44 / 352,
+    atNaviHeikoBellRate: interpolateLinearRate(
+      AT_NAVI_HEIKO_RATIO_MIN_RATE,
+      AT_NAVI_HEIKO_RATIO_MAX_RATE,
+      4
+    ),
     atNoNaviNanameRate: interpolateLinearRate(
       AT_NO_NAVI_NANAME_MIN_RATE,
       AT_NO_NAVI_NANAME_MAX_RATE,
@@ -208,6 +243,8 @@ const settings = [
 
 const settingsDisplay = settings.map((setting) => ({
   ...setting,
+  atNaviBellRatioText: formatRatioToOne(setting.atNaviHeikoBellRate),
+  atNaviHeikoBellPercent: formatTwoDecimalPercent(setting.atNaviHeikoBellRate),
   atNoNaviNanameText: formatSingleDecimalDenominator(setting.atNoNaviNanameRate),
   atNoNaviHeikoText: formatSingleDecimalDenominator(setting.atNoNaviHeikoRate),
   atNoNaviTotalText: formatSingleDecimalDenominator(
@@ -291,6 +328,15 @@ const inputGroups: InputGroup[] = [
     fields: [
       { key: "normalNanameBell", label: "斜めベル" },
       { key: "normalHeikoBell", label: "平行ベル" }
+    ]
+  },
+  {
+    kind: "fields",
+    title: "AT中ナビありベル",
+    note: "斜め・平行の比率で推測",
+    fields: [
+      { key: "atNaviNanameBell", label: "斜めベル" },
+      { key: "atNaviHeikoBell", label: "平行ベル" }
     ]
   },
   {
@@ -429,6 +475,13 @@ const specGroups: ReadonlyArray<{
     ]
   },
   {
+    title: "AT中ナビありベル比率(推測値)",
+    columns: [
+      { label: "斜め:平行", key: "atNaviBellRatioText" },
+      { label: "平行ベル割合", key: "atNaviHeikoBellPercent" }
+    ]
+  },
+  {
     title: "AT中ナビ無しベル(推測値)",
     columns: [
       { label: "斜め", key: "atNoNaviNanameText" },
@@ -540,6 +593,7 @@ const settingRates = settings.map((setting) => ({
   strongSuikaTotal: parseRate(setting.strongSuikaTotal),
   reachEye: parseRate(setting.reachEye),
   normalHeikoBellRate: setting.normalHeikoBellRate,
+  atNaviHeikoBellRate: setting.atNaviHeikoBellRate,
   atNoNaviNanameRate: setting.atNoNaviNanameRate,
   atNoNaviHeikoRate: setting.atNoNaviHeikoRate,
   atNoNaviTotalRate: setting.atNoNaviNanameRate + setting.atNoNaviHeikoRate,
@@ -792,7 +846,9 @@ function buildDetailColumn(
   };
 }
 
-function buildNormalBellGroupDetail(
+function buildBellRatioGroupDetail(
+  title: string,
+  rateKey: "normalHeikoBellRate" | "atNaviHeikoBellRate",
   nanameCount: number,
   heikoCount: number,
   hasValidBellInput: boolean
@@ -801,7 +857,7 @@ function buildNormalBellGroupDetail(
 
   if (!hasValidBellInput || totalCount <= 0) {
     return {
-      title: "通常時ベル",
+      title,
       headerText: "0回",
       columns: [
         {
@@ -818,7 +874,7 @@ function buildNormalBellGroupDetail(
 
   const probabilities = normalizeLogWeights(
     settingRates.map((setting) =>
-      calculateLogBinomialProbability(heikoCount, totalCount, setting.normalHeikoBellRate)
+      calculateLogBinomialProbability(heikoCount, totalCount, setting[rateKey])
     )
   );
   const ratioPart = heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1 / ` : "";
@@ -828,7 +884,7 @@ function buildNormalBellGroupDetail(
   )})`;
 
   return {
-    title: "通常時ベル",
+    title,
     headerText: `${totalCount}回`,
     columns: [
       {
@@ -1372,6 +1428,8 @@ export default function HokutoPage() {
     const reachEyeRaw = inputValues.reachEye ?? "";
     const normalNanameBellRaw = inputValues.normalNanameBell ?? "";
     const normalHeikoBellRaw = inputValues.normalHeikoBell ?? "";
+    const atNaviNanameBellRaw = inputValues.atNaviNanameBell ?? "";
+    const atNaviHeikoBellRaw = inputValues.atNaviHeikoBell ?? "";
     const atNoNaviNanameBellRaw = inputValues.atNoNaviNanameBell ?? "";
     const atNoNaviHeikoBellRaw = inputValues.atNoNaviHeikoBell ?? "";
     const myslotText = inputValues.myslotText ?? "";
@@ -1389,9 +1447,12 @@ export default function HokutoPage() {
     const hasReachEyeInput = reachEyeRaw.trim() !== "";
     const hasNormalNanameBellInput = normalNanameBellRaw.trim() !== "";
     const hasNormalHeikoBellInput = normalHeikoBellRaw.trim() !== "";
+    const hasAtNaviNanameBellInput = atNaviNanameBellRaw.trim() !== "";
+    const hasAtNaviHeikoBellInput = atNaviHeikoBellRaw.trim() !== "";
     const hasAtNoNaviNanameBellInput = atNoNaviNanameBellRaw.trim() !== "";
     const hasAtNoNaviHeikoBellInput = atNoNaviHeikoBellRaw.trim() !== "";
     const hasAnyNormalBellInput = hasNormalNanameBellInput || hasNormalHeikoBellInput;
+    const hasAnyAtNaviBellInput = hasAtNaviNanameBellInput || hasAtNaviHeikoBellInput;
     const hasAnyAtNoNaviBellInput = hasAtNoNaviNanameBellInput || hasAtNoNaviHeikoBellInput;
     const hasSuikaInput = hasWeakSuikaInput || hasStrongSuikaInput;
     const hasRareRoleInput = hasMiddleCherryInput || hasSuikaInput;
@@ -1428,6 +1489,7 @@ export default function HokutoPage() {
       !hasAtGamesInput &&
       !hasAnyVoiceInput &&
       !hasAnyNormalBellInput &&
+      !hasAnyAtNaviBellInput &&
       !hasAnyAtNoNaviBellInput &&
       !hasValidTrophyInput
     ) {
@@ -1445,6 +1507,8 @@ export default function HokutoPage() {
     const reachEye = toNumber(reachEyeRaw);
     const normalNanameBell = toNumber(normalNanameBellRaw);
     const normalHeikoBell = toNumber(normalHeikoBellRaw);
+    const atNaviNanameBell = toNumber(atNaviNanameBellRaw);
+    const atNaviHeikoBell = toNumber(atNaviHeikoBellRaw);
     const atNoNaviNanameBell = toNumber(atNoNaviNanameBellRaw);
     const atNoNaviHeikoBell = toNumber(atNoNaviHeikoBellRaw);
 
@@ -1459,6 +1523,8 @@ export default function HokutoPage() {
       ...(hasReachEyeInput ? [reachEye] : []),
       ...(hasNormalNanameBellInput ? [normalNanameBell] : []),
       ...(hasNormalHeikoBellInput ? [normalHeikoBell] : []),
+      ...(hasAtNaviNanameBellInput ? [atNaviNanameBell] : []),
+      ...(hasAtNaviHeikoBellInput ? [atNaviHeikoBell] : []),
       ...(hasAtNoNaviNanameBellInput ? [atNoNaviNanameBell] : []),
       ...(hasAtNoNaviHeikoBellInput ? [atNoNaviHeikoBell] : []),
       ...voiceInputs.flatMap((voice) => [
@@ -1521,6 +1587,7 @@ export default function HokutoPage() {
     const suikaTotal = weakSuika + strongSuika;
     const rareRoleTotal = middleCherry + suikaTotal;
     const normalBellTotal = normalNanameBell + normalHeikoBell;
+    const atNaviBellTotal = atNaviNanameBell + atNaviHeikoBell;
     const atNoNaviBellTotal = atNoNaviNanameBell + atNoNaviHeikoBell;
 
     if (hasEffectivePracticeGames && hasRareRoleInput && rareRoleTotal > effectivePracticeGames) {
@@ -1559,12 +1626,14 @@ export default function HokutoPage() {
     const hasValidRareRoleInput = hasEffectivePracticeGames && hasRareRoleInput;
     const hasValidReachEyeInput = hasEffectivePracticeGames && hasReachEyeInput;
     const hasValidNormalBellInput = hasAnyNormalBellInput && normalBellTotal > 0;
+    const hasValidAtNaviBellInput = hasAnyAtNaviBellInput && atNaviBellTotal > 0;
     const hasValidAtNoNaviBellInput =
       hasEffectiveAtGames && effectiveAtGames > 0 && hasAnyAtNoNaviBellInput;
     const hasAnyEstimateInput =
       hasValidRareRoleInput ||
       hasValidReachEyeInput ||
       hasValidNormalBellInput ||
+      hasValidAtNaviBellInput ||
       hasValidAtNoNaviBellInput ||
       hasValidVoiceInput ||
       hasValidTrophyInput;
@@ -1648,7 +1717,20 @@ export default function HokutoPage() {
           )
         ]
       },
-      buildNormalBellGroupDetail(normalNanameBell, normalHeikoBell, hasValidNormalBellInput),
+      buildBellRatioGroupDetail(
+        "通常時ベル",
+        "normalHeikoBellRate",
+        normalNanameBell,
+        normalHeikoBell,
+        hasValidNormalBellInput
+      ),
+      buildBellRatioGroupDetail(
+        "AT中ナビありベル",
+        "atNaviHeikoBellRate",
+        atNaviNanameBell,
+        atNaviHeikoBell,
+        hasValidAtNaviBellInput
+      ),
       buildAtNoNaviBellGroupDetail({
         hasEffectiveAtGames,
         effectiveAtGames,
@@ -1712,6 +1794,14 @@ export default function HokutoPage() {
             normalHeikoBell,
             normalBellTotal,
             setting.normalHeikoBellRate
+          );
+        }
+
+        if (hasValidAtNaviBellInput) {
+          logValue += calculateLogBinomialProbability(
+            atNaviHeikoBell,
+            atNaviBellTotal,
+            setting.atNaviHeikoBellRate
           );
         }
 
