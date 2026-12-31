@@ -19,6 +19,9 @@ const settings = [
     rareRoleTotal: "1/61.1",
     reachEye: "1/16384.0",
     allRareTotal: "1/32.1",
+    normalBellRatioText: "10.00:1",
+    normalHeikoBellPercent: "9.09%",
+    normalHeikoBellRate: 32 / 352,
     voiceNo1gShin: "5.65%",
     voiceNo1gSouther: "5.04%",
     voiceNo1gJagi: "3.36%",
@@ -41,6 +44,9 @@ const settings = [
     rareRoleTotal: "1/60.4",
     reachEye: "1/13107.2",
     allRareTotal: "1/31.9",
+    normalBellRatioText: "9.06:1",
+    normalHeikoBellPercent: "9.94%",
+    normalHeikoBellRate: 35 / 352,
     voiceNo1gShin: "6.10%",
     voiceNo1gSouther: "5.34%",
     voiceNo1gJagi: "3.81%",
@@ -63,6 +69,9 @@ const settings = [
     rareRoleTotal: "1/58.5",
     reachEye: "1/10922.7",
     allRareTotal: "1/31.3",
+    normalBellRatioText: "8.26:1",
+    normalHeikoBellPercent: "10.80%",
+    normalHeikoBellRate: 38 / 352,
     voiceNo1gShin: "6.26%",
     voiceNo1gSouther: "6.26%",
     voiceNo1gJagi: "6.26%",
@@ -85,6 +94,9 @@ const settings = [
     rareRoleTotal: "1/55.9",
     reachEye: "1/9362.3",
     allRareTotal: "1/30.6",
+    normalBellRatioText: "7.59:1",
+    normalHeikoBellPercent: "11.65%",
+    normalHeikoBellRate: 41 / 352,
     voiceNo1gShin: "6.71%",
     voiceNo1gSouther: "6.71%",
     voiceNo1gJagi: "6.71%",
@@ -107,6 +119,9 @@ const settings = [
     rareRoleTotal: "1/54.4",
     reachEye: "1/8192.0",
     allRareTotal: "1/30.1",
+    normalBellRatioText: "7.00:1",
+    normalHeikoBellPercent: "12.50%",
+    normalHeikoBellRate: 44 / 352,
     voiceNo1gShin: "7.17%",
     voiceNo1gSouther: "7.17%",
     voiceNo1gJagi: "7.17%",
@@ -166,6 +181,15 @@ const inputGroups: InputGroup[] = [
       { key: "weakSuika", label: "弱スイカ" },
       { key: "strongSuika", label: "強スイカ" },
       { key: "reachEye", label: "リーチ目" }
+    ]
+  },
+  {
+    kind: "fields",
+    title: "通常時ベル",
+    note: "斜め・平行の比率で推測",
+    fields: [
+      { key: "normalNanameBell", label: "斜めベル" },
+      { key: "normalHeikoBell", label: "平行ベル" }
     ]
   },
   {
@@ -284,6 +308,13 @@ const specGroups: ReadonlyArray<{
     ]
   },
   {
+    title: "通常時ベル比率(推測値)",
+    columns: [
+      { label: "斜め:平行", key: "normalBellRatioText" },
+      { label: "平行ベル割合", key: "normalHeikoBellPercent" }
+    ]
+  },
+  {
     title: "ボイス出現率(1G連非当選時)",
     columns: [
       { label: "シン(弱)", key: "voiceNo1gShin" },
@@ -382,6 +413,7 @@ const settingRates = settings.map((setting) => ({
   weakSuika: parseRate(setting.weakSuika),
   strongSuikaTotal: parseRate(setting.strongSuikaTotal),
   reachEye: parseRate(setting.reachEye),
+  normalHeikoBellRate: setting.normalHeikoBellRate,
   voiceNo1gShin: parsePayoutRate(setting.voiceNo1gShin),
   voiceNo1gSouther: parsePayoutRate(setting.voiceNo1gSouther),
   voiceNo1gJagi: parsePayoutRate(setting.voiceNo1gJagi),
@@ -631,6 +663,58 @@ function buildDetailColumn(
   };
 }
 
+function buildNormalBellGroupDetail(
+  nanameCount: number,
+  heikoCount: number,
+  hasValidBellInput: boolean
+) {
+  const totalCount = nanameCount + heikoCount;
+
+  if (!hasValidBellInput || totalCount <= 0) {
+    return {
+      title: "通常時ベル",
+      headerText: "0回",
+      columns: [
+        {
+          label: "斜め:平行",
+          summaryText: "未入力",
+          values: settings.map((setting) => ({
+            label: setting.setting,
+            value: "-"
+          }))
+        }
+      ]
+    };
+  }
+
+  const probabilities = normalizeLogWeights(
+    settingRates.map((setting) =>
+      calculateLogBinomialProbability(heikoCount, totalCount, setting.normalHeikoBellRate)
+    )
+  );
+  const ratioPart =
+    heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1 / ` : "";
+  const summaryText = `斜め${nanameCount}・平行${heikoCount} (${ratioPart}${formatOccurrencePercent(
+    heikoCount,
+    totalCount
+  )})`;
+
+  return {
+    title: "通常時ベル",
+    headerText: `${totalCount}回`,
+    columns: [
+      {
+        label: "斜め:平行",
+        summaryText,
+        values: settingRates.map((setting, index) => ({
+          label: setting.label,
+          value: formatPercent(probabilities[index])
+        }))
+      }
+    ]
+  };
+}
+
 function buildVoiceGroupDetail(
   config: VoiceCategoryConfig,
   trials: number,
@@ -806,12 +890,17 @@ export default function HokutoPage() {
     const weakSuikaRaw = inputValues.weakSuika ?? "";
     const strongSuikaRaw = inputValues.strongSuika ?? "";
     const reachEyeRaw = inputValues.reachEye ?? "";
+    const normalNanameBellRaw = inputValues.normalNanameBell ?? "";
+    const normalHeikoBellRaw = inputValues.normalHeikoBell ?? "";
     const hasBeforeGamesInput = beforeGamesRaw.trim() !== "";
     const hasCurrentGamesInput = currentGamesRaw.trim() !== "";
     const hasMiddleCherryInput = middleCherryRaw.trim() !== "";
     const hasWeakSuikaInput = weakSuikaRaw.trim() !== "";
     const hasStrongSuikaInput = strongSuikaRaw.trim() !== "";
     const hasReachEyeInput = reachEyeRaw.trim() !== "";
+    const hasNormalNanameBellInput = normalNanameBellRaw.trim() !== "";
+    const hasNormalHeikoBellInput = normalHeikoBellRaw.trim() !== "";
+    const hasAnyNormalBellInput = hasNormalNanameBellInput || hasNormalHeikoBellInput;
     const hasSuikaInput = hasWeakSuikaInput || hasStrongSuikaInput;
     const hasRareRoleInput = hasMiddleCherryInput || hasSuikaInput;
 
@@ -841,7 +930,7 @@ export default function HokutoPage() {
     );
     const hasValidVoiceInput = voiceInputs.some((voice) => voice.hasValidTrials);
 
-    if (!hasCurrentGamesInput && !hasAnyVoiceInput) {
+    if (!hasCurrentGamesInput && !hasAnyVoiceInput && !hasAnyNormalBellInput) {
       resetResults();
       return;
     }
@@ -852,6 +941,8 @@ export default function HokutoPage() {
     const weakSuika = toNumber(weakSuikaRaw);
     const strongSuika = toNumber(strongSuikaRaw);
     const reachEye = toNumber(reachEyeRaw);
+    const normalNanameBell = toNumber(normalNanameBellRaw);
+    const normalHeikoBell = toNumber(normalHeikoBellRaw);
 
     const integerInputs = [
       ...(hasBeforeGamesInput ? [beforeGames] : []),
@@ -860,6 +951,8 @@ export default function HokutoPage() {
       ...(hasWeakSuikaInput ? [weakSuika] : []),
       ...(hasStrongSuikaInput ? [strongSuika] : []),
       ...(hasReachEyeInput ? [reachEye] : []),
+      ...(hasNormalNanameBellInput ? [normalNanameBell] : []),
+      ...(hasNormalHeikoBellInput ? [normalHeikoBell] : []),
       ...voiceInputs.flatMap((voice) => [
         ...(voice.hasTrialsInput ? [voice.trials] : []),
         ...voice.counts.filter((_, index) => voice.itemRaws[index].trim() !== "")
@@ -868,7 +961,7 @@ export default function HokutoPage() {
 
     if (integerInputs.some((value) => value < 0 || !Number.isInteger(value))) {
       resetResults();
-      setErrorMessage("G数・小役回数・ボイス回数は0以上の整数で入力してください。");
+      setErrorMessage("G数・小役回数・ベル回数・ボイス回数は0以上の整数で入力してください。");
       return;
     }
 
@@ -896,6 +989,7 @@ export default function HokutoPage() {
 
     const suikaTotal = weakSuika + strongSuika;
     const rareRoleTotal = middleCherry + suikaTotal;
+    const normalBellTotal = normalNanameBell + normalHeikoBell;
 
     if (hasCurrentGamesInput && hasRareRoleInput && rareRoleTotal > practiceGames) {
       resetResults();
@@ -911,10 +1005,14 @@ export default function HokutoPage() {
 
     const hasValidRareRoleInput = hasCurrentGamesInput && hasRareRoleInput;
     const hasValidReachEyeInput = hasCurrentGamesInput && hasReachEyeInput;
+    const hasValidNormalBellInput = hasAnyNormalBellInput && normalBellTotal > 0;
     const hasAnyEstimateInput =
-      hasValidRareRoleInput || hasValidReachEyeInput || hasValidVoiceInput;
+      hasValidRareRoleInput ||
+      hasValidReachEyeInput ||
+      hasValidNormalBellInput ||
+      hasValidVoiceInput;
 
-    if (!hasCurrentGamesInput && !hasValidVoiceInput) {
+    if (!hasCurrentGamesInput && !hasValidVoiceInput && !hasValidNormalBellInput) {
       resetResults();
       return;
     }
@@ -992,6 +1090,7 @@ export default function HokutoPage() {
           )
         ]
       },
+      buildNormalBellGroupDetail(normalNanameBell, normalHeikoBell, hasValidNormalBellInput),
       ...voiceInputs.map((voice) =>
         buildVoiceGroupDetail(voice.config, voice.trials, voice.counts, voice.hasValidTrials)
       )
@@ -1016,7 +1115,7 @@ export default function HokutoPage() {
       return;
     }
 
-    // 総合推測は入力済みの「中段チェリー+弱&強スイカ合算」「リーチ目」「ボイス(非当選時・当選時)」を掛け合わせて計算する
+    // 総合推測は入力済みの「中段チェリー+弱&強スイカ合算」「リーチ目」「通常時ベル比率」「ボイス(非当選時・当選時)」を掛け合わせて計算する
     const probabilities = normalizeLogWeights(
       settingRates.map((setting) => {
         let logValue = 0;
@@ -1031,6 +1130,14 @@ export default function HokutoPage() {
 
         if (hasValidReachEyeInput) {
           logValue += calculateLogBinomialProbability(reachEye, practiceGames, setting.reachEye);
+        }
+
+        if (hasValidNormalBellInput) {
+          logValue += calculateLogBinomialProbability(
+            normalHeikoBell,
+            normalBellTotal,
+            setting.normalHeikoBellRate
+          );
         }
 
         voiceInputs.forEach((voice) => {
