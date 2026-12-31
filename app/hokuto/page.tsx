@@ -18,8 +18,6 @@ const AT_NO_NAVI_NANAME_MIN_RATE = 1 / 170;
 const AT_NO_NAVI_NANAME_MAX_RATE = 1 / 105;
 const AT_NO_NAVI_HEIKO_MIN_RATE = 1 / 400;
 const AT_NO_NAVI_HEIKO_MAX_RATE = 1 / 210;
-const AT_NO_NAVI_RATIO_MIN_RATE = 1 / 3.4; // 2.4:1
-const AT_NO_NAVI_RATIO_MAX_RATE = 1 / 3; // 2.0:1
 
 function formatSingleDecimalDenominator(rate: number) {
   return `1/${(1 / rate).toFixed(1)}`;
@@ -53,12 +51,6 @@ const settings = [
       AT_NO_NAVI_HEIKO_MAX_RATE,
       0
     ),
-    atNoNaviHeikoRatioRate: interpolateLinearRate(
-      AT_NO_NAVI_RATIO_MIN_RATE,
-      AT_NO_NAVI_RATIO_MAX_RATE,
-      0
-    ),
-    atNoNaviRatioText: "2.40:1",
     voiceNo1gShin: "5.65%",
     voiceNo1gSouther: "5.04%",
     voiceNo1gJagi: "3.36%",
@@ -95,12 +87,6 @@ const settings = [
       AT_NO_NAVI_HEIKO_MAX_RATE,
       1
     ),
-    atNoNaviHeikoRatioRate: interpolateLinearRate(
-      AT_NO_NAVI_RATIO_MIN_RATE,
-      AT_NO_NAVI_RATIO_MAX_RATE,
-      1
-    ),
-    atNoNaviRatioText: "2.29:1",
     voiceNo1gShin: "6.10%",
     voiceNo1gSouther: "5.34%",
     voiceNo1gJagi: "3.81%",
@@ -137,12 +123,6 @@ const settings = [
       AT_NO_NAVI_HEIKO_MAX_RATE,
       2
     ),
-    atNoNaviHeikoRatioRate: interpolateLinearRate(
-      AT_NO_NAVI_RATIO_MIN_RATE,
-      AT_NO_NAVI_RATIO_MAX_RATE,
-      2
-    ),
-    atNoNaviRatioText: "2.19:1",
     voiceNo1gShin: "6.26%",
     voiceNo1gSouther: "6.26%",
     voiceNo1gJagi: "6.26%",
@@ -179,12 +159,6 @@ const settings = [
       AT_NO_NAVI_HEIKO_MAX_RATE,
       3
     ),
-    atNoNaviHeikoRatioRate: interpolateLinearRate(
-      AT_NO_NAVI_RATIO_MIN_RATE,
-      AT_NO_NAVI_RATIO_MAX_RATE,
-      3
-    ),
-    atNoNaviRatioText: "2.09:1",
     voiceNo1gShin: "6.71%",
     voiceNo1gSouther: "6.71%",
     voiceNo1gJagi: "6.71%",
@@ -221,12 +195,6 @@ const settings = [
       AT_NO_NAVI_HEIKO_MAX_RATE,
       4
     ),
-    atNoNaviHeikoRatioRate: interpolateLinearRate(
-      AT_NO_NAVI_RATIO_MIN_RATE,
-      AT_NO_NAVI_RATIO_MAX_RATE,
-      4
-    ),
-    atNoNaviRatioText: "2.00:1",
     voiceNo1gShin: "7.17%",
     voiceNo1gSouther: "7.17%",
     voiceNo1gJagi: "7.17%",
@@ -328,7 +296,7 @@ const inputGroups: InputGroup[] = [
   {
     kind: "fields",
     title: "AT中ナビ無しベル",
-    note: "AT中G数で出現率・未入力時は比率",
+    note: "AT中G数を分母に確率で推測",
     fields: [
       { key: "atNoNaviNanameBell", label: "斜めベル" },
       { key: "atNoNaviHeikoBell", label: "平行ベル" }
@@ -465,8 +433,7 @@ const specGroups: ReadonlyArray<{
     columns: [
       { label: "斜め", key: "atNoNaviNanameText" },
       { label: "平行", key: "atNoNaviHeikoText" },
-      { label: "合算", key: "atNoNaviTotalText" },
-      { label: "斜め:平行", key: "atNoNaviRatioText" }
+      { label: "合算", key: "atNoNaviTotalText" }
     ]
   },
   {
@@ -576,7 +543,6 @@ const settingRates = settings.map((setting) => ({
   atNoNaviNanameRate: setting.atNoNaviNanameRate,
   atNoNaviHeikoRate: setting.atNoNaviHeikoRate,
   atNoNaviTotalRate: setting.atNoNaviNanameRate + setting.atNoNaviHeikoRate,
-  atNoNaviHeikoRatioRate: setting.atNoNaviHeikoRatioRate,
   voiceNo1gShin: parsePayoutRate(setting.voiceNo1gShin),
   voiceNo1gSouther: parsePayoutRate(setting.voiceNo1gSouther),
   voiceNo1gJagi: parsePayoutRate(setting.voiceNo1gJagi),
@@ -896,35 +862,6 @@ function buildAtNoNaviBellGroupDetail({
   const hasBothInputs = hasNanameInput && hasHeikoInput;
 
   if (hasEffectiveAtGames && effectiveAtGames > 0) {
-    const ratioColumn =
-      hasBothInputs && totalCount > 0
-        ? {
-            label: "斜め:平行",
-            summaryText: `${
-              heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1` : `${nanameCount}:0`
-            } (${formatOccurrencePercent(heikoCount, totalCount)})`,
-            values: normalizeLogWeights(
-              settingRates.map((setting) =>
-                calculateLogBinomialProbability(
-                  heikoCount,
-                  totalCount,
-                  setting.atNoNaviHeikoRatioRate
-                )
-              )
-            ).map((probability, index) => ({
-              label: settingRates[index].label,
-              value: formatPercent(probability)
-            }))
-          }
-        : {
-            label: "斜め:平行",
-            summaryText: "未入力",
-            values: settings.map((setting) => ({
-              label: setting.setting,
-              value: "-"
-            }))
-          };
-
     return {
       title: "AT中ナビ無しベル",
       headerText: `AT中 ${effectiveAtGames}G`,
@@ -949,35 +886,7 @@ function buildAtNoNaviBellGroupDetail({
           totalCount,
           effectiveAtGames,
           hasBothInputs
-        ),
-        ratioColumn
-      ]
-    };
-  }
-
-  if (!hasEffectiveAtGames && hasBothInputs && totalCount > 0) {
-    const probabilities = normalizeLogWeights(
-      settingRates.map((setting) =>
-        calculateLogBinomialProbability(heikoCount, totalCount, setting.atNoNaviHeikoRatioRate)
-      )
-    );
-    const ratioPart = heikoCount > 0 ? `${(nanameCount / heikoCount).toFixed(2)}:1 / ` : "";
-
-    return {
-      title: "AT中ナビ無しベル",
-      headerText: `比率 ${totalCount}回`,
-      columns: [
-        {
-          label: "斜め:平行",
-          summaryText: `斜め${nanameCount}・平行${heikoCount} (${ratioPart}${formatOccurrencePercent(
-            heikoCount,
-            totalCount
-          )})`,
-          values: settingRates.map((setting, index) => ({
-            label: setting.label,
-            value: formatPercent(probabilities[index])
-          }))
-        }
+        )
       ]
     };
   }
@@ -1004,14 +913,6 @@ function buildAtNoNaviBellGroupDetail({
       },
       {
         label: "合算",
-        summaryText: "未入力",
-        values: settings.map((setting) => ({
-          label: setting.setting,
-          value: "-"
-        }))
-      },
-      {
-        label: "斜め:平行",
         summaryText: "未入力",
         values: settings.map((setting) => ({
           label: setting.setting,
@@ -1658,15 +1559,8 @@ export default function HokutoPage() {
     const hasValidRareRoleInput = hasEffectivePracticeGames && hasRareRoleInput;
     const hasValidReachEyeInput = hasEffectivePracticeGames && hasReachEyeInput;
     const hasValidNormalBellInput = hasAnyNormalBellInput && normalBellTotal > 0;
-    const hasValidAtNoNaviBellByGames =
-      hasEffectiveAtGames && effectiveAtGames > 0 && hasAnyAtNoNaviBellInput;
-    const hasValidAtNoNaviBellByRatio =
-      !hasEffectiveAtGames &&
-      hasAtNoNaviNanameBellInput &&
-      hasAtNoNaviHeikoBellInput &&
-      atNoNaviBellTotal > 0;
     const hasValidAtNoNaviBellInput =
-      hasValidAtNoNaviBellByGames || hasValidAtNoNaviBellByRatio;
+      hasEffectiveAtGames && effectiveAtGames > 0 && hasAnyAtNoNaviBellInput;
     const hasAnyEstimateInput =
       hasValidRareRoleInput ||
       hasValidReachEyeInput ||
@@ -1821,7 +1715,7 @@ export default function HokutoPage() {
           );
         }
 
-        if (hasValidAtNoNaviBellByGames) {
+        if (hasValidAtNoNaviBellInput) {
           if (hasAtNoNaviNanameBellInput && hasAtNoNaviHeikoBellInput) {
             logValue += calculateLogMultinomialProbability(
               [atNoNaviNanameBell, atNoNaviHeikoBell],
@@ -1841,12 +1735,6 @@ export default function HokutoPage() {
               setting.atNoNaviHeikoRate
             );
           }
-        } else if (hasValidAtNoNaviBellByRatio) {
-          logValue += calculateLogBinomialProbability(
-            atNoNaviHeikoBell,
-            atNoNaviBellTotal,
-            setting.atNoNaviHeikoRatioRate
-          );
         }
 
         voiceInputs.forEach((voice) => {
