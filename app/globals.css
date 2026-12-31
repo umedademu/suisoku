@@ -886,6 +886,11 @@ a {
   color: #2f1c00;
 }
 
+.character-point-panel-rare-left {
+  border: 1px solid rgba(132, 62, 102, 0.26);
+  background: rgba(248, 236, 244, 0.8);
+}
+
 .hokuto-bell-history-actions {
   grid-column: 1 / -1;
   display: grid;
@@ -1055,6 +1060,22 @@ a {
 
 .kabaneri-operation-meter-block-deep-yellow-nonavi {
   background: linear-gradient(135deg, #e8a51c, #bf7606);
+}
+
+.kabaneri-operation-meter-block-rare-red {
+  background: linear-gradient(135deg, #d1454d, #98222c);
+}
+
+.kabaneri-operation-meter-block-rare-purple {
+  background: linear-gradient(135deg, #8b4ec2, #582585);
+}
+
+.kabaneri-operation-meter-block-rare-green {
+  background: linear-gradient(135deg, #62b35c, #37873f);
+}
+
+.kabaneri-operation-meter-block-rare-deep-green {
+  background: linear-gradient(135deg, #276e35, #12461f);
 }
 
 .kabaneri-operation-meter-block-gray {
@@ -1301,6 +1322,30 @@ a {
 .character-point-panel-green .character-point-minus-button {
   border-color: #2b6734;
   background: linear-gradient(180deg, #4c8953, #285f31);
+}
+
+.character-point-panel .character-point-minus-button.hokuto-rare-minus-red {
+  border-color: #842830;
+  background: linear-gradient(180deg, #b84950, #7d2028);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-rare-minus-purple {
+  border-color: #4f2674;
+  background: linear-gradient(180deg, #7a46aa, #4d2273);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-rare-minus-green {
+  border-color: #357c3c;
+  background: linear-gradient(180deg, #569f53, #317438);
+  color: #ffffff;
+}
+
+.character-point-panel .character-point-minus-button.hokuto-rare-minus-deep-green {
+  border-color: #154720;
+  background: linear-gradient(180deg, #276333, #13401e);
+  color: #ffffff;
 }
 
 .character-point-minus-button:hover:not(:disabled) {
@@ -1798,6 +1843,35 @@ a {
   border-color: #a16205;
   background: linear-gradient(135deg, #e8a51c, #bf7606);
   box-shadow: 0 4px 10px rgba(152, 92, 6, 0.26);
+}
+
+.character-point-button-rare-red {
+  border-color: #9e2a34;
+  background: linear-gradient(135deg, #d1454d, #98222c);
+  box-shadow: 0 4px 10px rgba(152, 34, 44, 0.24);
+}
+
+.character-point-button-rare-purple {
+  border-color: #5b2c86;
+  background: linear-gradient(135deg, #8b4ec2, #582585);
+  box-shadow: 0 4px 10px rgba(88, 37, 133, 0.25);
+}
+
+.character-point-button-rare-green {
+  border-color: #3a8b42;
+  background: linear-gradient(135deg, #62b35c, #37873f);
+  box-shadow: 0 4px 10px rgba(55, 135, 63, 0.22);
+}
+
+.character-point-button-rare-deep-green {
+  border-color: #154e22;
+  background: linear-gradient(135deg, #276e35, #12461f);
+  box-shadow: 0 4px 10px rgba(18, 70, 31, 0.26);
+}
+
+.character-point-panel-rare-left .character-point-button-rare-purple:focus-visible,
+.character-point-panel-rare-left .hokuto-rare-minus-purple:focus-visible {
+  outline: 3px solid rgba(91, 44, 134, 0.3);
 }
 
 .character-point-button-name {

@@ -1231,23 +1231,31 @@ const OPERATION_METER_TICK_MS = 100;
 const OPERATION_METER_MINIMUM_GAP = 0.035;
 const OPERATION_METER_MAX_BLOCKS = 40;
 
-type HokutoBellCountKey =
+type HokutoCounterKey =
   | "normalNanameBell"
   | "normalHeikoBell"
   | "atNaviNanameBell"
   | "atNaviHeikoBell"
   | "atNoNaviNanameBell"
-  | "atNoNaviHeikoBell";
+  | "atNoNaviHeikoBell"
+  | "middleCherry"
+  | "weakSuika"
+  | "reachEye"
+  | "strongSuika";
 
-type HokutoBellButtonTone =
+type HokutoCounterButtonTone =
   | "yellow-normal"
   | "yellow-navi"
   | "yellow-nonavi"
   | "deep-yellow-normal"
   | "deep-yellow-navi"
-  | "deep-yellow-nonavi";
+  | "deep-yellow-nonavi"
+  | "rare-red"
+  | "rare-purple"
+  | "rare-green"
+  | "rare-deep-green";
 
-type HokutoOperationMeterTone = HokutoBellButtonTone | "white" | "gray";
+type HokutoOperationMeterTone = HokutoCounterButtonTone | "white" | "gray";
 
 type HokutoOperationMeterBlock = {
   id: number;
@@ -1256,19 +1264,22 @@ type HokutoOperationMeterBlock = {
   tone: HokutoOperationMeterTone;
 };
 
-type HokutoBellCounterColumn = {
-  key: "naname" | "heiko";
-  title: string;
-  theme: "yellow" | "deep-yellow";
-  minusPosition: "left" | "right";
-  buttons: ReadonlyArray<{
-    countKey: HokutoBellCountKey;
-    label: string;
-    tone: HokutoBellButtonTone;
-  }>;
+type HokutoCounterButtonConfig = {
+  countKey: HokutoCounterKey;
+  label: string;
+  tone: HokutoCounterButtonTone;
+  minusClassName?: string;
 };
 
-const hokutoBellCounterColumns: readonly HokutoBellCounterColumn[] = [
+type HokutoCounterColumnConfig = {
+  key: string;
+  title?: string;
+  theme: "yellow" | "deep-yellow" | "rare-left" | "green";
+  minusPosition: "left" | "right";
+  buttons: ReadonlyArray<HokutoCounterButtonConfig>;
+};
+
+const hokutoBellCounterColumns: readonly HokutoCounterColumnConfig[] = [
   {
     key: "naname",
     title: "斜めベル",
@@ -1289,6 +1300,47 @@ const hokutoBellCounterColumns: readonly HokutoBellCounterColumn[] = [
       { countKey: "normalHeikoBell", label: "通常", tone: "deep-yellow-normal" },
       { countKey: "atNaviHeikoBell", label: "ナビあり", tone: "deep-yellow-navi" },
       { countKey: "atNoNaviHeikoBell", label: "ナビなし", tone: "deep-yellow-nonavi" }
+    ]
+  }
+];
+
+const hokutoRareCounterColumns: readonly HokutoCounterColumnConfig[] = [
+  {
+    key: "rare-left",
+    theme: "rare-left",
+    minusPosition: "left",
+    buttons: [
+      {
+        countKey: "middleCherry",
+        label: "中段チェリー",
+        tone: "rare-red",
+        minusClassName: "hokuto-rare-minus-red"
+      },
+      {
+        countKey: "reachEye",
+        label: "リーチ目",
+        tone: "rare-purple",
+        minusClassName: "hokuto-rare-minus-purple"
+      }
+    ]
+  },
+  {
+    key: "rare-right",
+    theme: "green",
+    minusPosition: "right",
+    buttons: [
+      {
+        countKey: "weakSuika",
+        label: "弱スイカ",
+        tone: "rare-green",
+        minusClassName: "hokuto-rare-minus-green"
+      },
+      {
+        countKey: "strongSuika",
+        label: "強スイカ",
+        tone: "rare-deep-green",
+        minusClassName: "hokuto-rare-minus-deep-green"
+      }
     ]
   }
 ];
@@ -1361,6 +1413,91 @@ function HokutoActionHistoryButton({
   );
 }
 
+function HokutoCounterColumns({
+  columns,
+  getCount,
+  onIncrement,
+  onDecrement
+}: {
+  columns: readonly HokutoCounterColumnConfig[];
+  getCount: (key: HokutoCounterKey) => number;
+  onIncrement: (
+    key: HokutoCounterKey,
+    tone: HokutoCounterButtonTone,
+    label: string
+  ) => void;
+  onDecrement: (key: HokutoCounterKey, label: string) => void;
+}) {
+  return (
+    <>
+      {columns.map((column) => (
+        <div className="character-point-column" key={column.key}>
+          <div className={`character-point-panel character-point-panel-${column.theme}`}>
+            {column.title ? (
+              <p className="hokuto-bell-column-heading">{column.title}</p>
+            ) : null}
+            <div className="character-point-button-grid">
+              {column.buttons.map((button) => {
+                const count = getCount(button.countKey);
+                const fullLabel = column.title
+                  ? `${button.label} ${column.title}`
+                  : button.label;
+                const decrementButton = (
+                  <button
+                    aria-label={`${fullLabel} 1回減らす`}
+                    className={`character-point-minus-button${
+                      button.minusClassName ? ` ${button.minusClassName}` : ""
+                    }`}
+                    disabled={count <= 0}
+                    type="button"
+                    onClick={() => onDecrement(button.countKey, `${fullLabel} -1`)}
+                  >
+                    −
+                  </button>
+                );
+                const incrementButton = (
+                  <button
+                    aria-label={`${fullLabel} 1回加算（現在${count}回）`}
+                    className={`character-point-button character-point-button-${button.tone}`}
+                    type="button"
+                    onClick={() =>
+                      onIncrement(button.countKey, button.tone, `${fullLabel} +1`)
+                    }
+                  >
+                    <span className="character-point-button-name">{button.label}</span>
+                    <span className="character-point-button-stats">
+                      <span className="character-point-button-count">{count}</span>
+                    </span>
+                  </button>
+                );
+
+                return (
+                  <div
+                    className={`character-point-control character-point-control-minus-${column.minusPosition}`}
+                    key={button.countKey}
+                  >
+                    {column.minusPosition === "right" ? (
+                      <>
+                        {incrementButton}
+                        {decrementButton}
+                      </>
+                    ) : (
+                      <>
+                        {decrementButton}
+                        {incrementButton}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function HokutoBellCounter({
   getCount,
   onIncrement,
@@ -1371,13 +1508,13 @@ function HokutoBellCounter({
   onUndo,
   onRedo
 }: {
-  getCount: (key: HokutoBellCountKey) => number;
+  getCount: (key: HokutoCounterKey) => number;
   onIncrement: (
-    key: HokutoBellCountKey,
-    tone: HokutoBellButtonTone,
+    key: HokutoCounterKey,
+    tone: HokutoCounterButtonTone,
     label: string
   ) => void;
-  onDecrement: (key: HokutoBellCountKey, label: string) => void;
+  onDecrement: (key: HokutoCounterKey, label: string) => void;
   operationMeterBlocks: HokutoOperationMeterBlock[];
   canUndo: boolean;
   canRedo: boolean;
@@ -1386,70 +1523,24 @@ function HokutoBellCounter({
 }) {
   return (
     <section
-      aria-label="ベルカウンター"
+      aria-label="ベル・レア役カウンター"
       className="input-group character-points-group"
       data-copy-skip=""
     >
       <div className="hokuto-bell-counter-grid">
-        {hokutoBellCounterColumns.map((column) => (
-          <div className="character-point-column" key={column.key}>
-            <div className={`character-point-panel character-point-panel-${column.theme}`}>
-              <p className="hokuto-bell-column-heading">{column.title}</p>
-              <div className="character-point-button-grid">
-                {column.buttons.map((button) => {
-                  const count = getCount(button.countKey);
-                  const fullLabel = `${button.label} ${column.title}`;
-                  const decrementButton = (
-                    <button
-                      aria-label={`${fullLabel} 1回減らす`}
-                      className="character-point-minus-button"
-                      disabled={count <= 0}
-                      type="button"
-                      onClick={() => onDecrement(button.countKey, `${fullLabel} -1`)}
-                    >
-                      −
-                    </button>
-                  );
-                  const incrementButton = (
-                    <button
-                      aria-label={`${fullLabel} 1回加算（現在${count}回）`}
-                      className={`character-point-button character-point-button-${button.tone}`}
-                      type="button"
-                      onClick={() =>
-                        onIncrement(button.countKey, button.tone, `${fullLabel} +1`)
-                      }
-                    >
-                      <span className="character-point-button-name">{button.label}</span>
-                      <span className="character-point-button-stats">
-                        <span className="character-point-button-count">{count}</span>
-                      </span>
-                    </button>
-                  );
-
-                  return (
-                    <div
-                      className={`character-point-control character-point-control-minus-${column.minusPosition}`}
-                      key={button.countKey}
-                    >
-                      {column.minusPosition === "right" ? (
-                        <>
-                          {incrementButton}
-                          {decrementButton}
-                        </>
-                      ) : (
-                        <>
-                          {decrementButton}
-                          {incrementButton}
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        ))}
+        <HokutoCounterColumns
+          columns={hokutoBellCounterColumns}
+          getCount={getCount}
+          onDecrement={onDecrement}
+          onIncrement={onIncrement}
+        />
         <HokutoOperationMeter blocks={operationMeterBlocks} />
+        <HokutoCounterColumns
+          columns={hokutoRareCounterColumns}
+          getCount={getCount}
+          onDecrement={onDecrement}
+          onIncrement={onIncrement}
+        />
         <div className="hokuto-bell-history-actions">
           <HokutoActionHistoryButton
             direction="undo"
@@ -1677,7 +1768,7 @@ export default function HokutoPage() {
       cashInvestmentValue > 0 && liveCashGapLoss > 0 ? formatLossYen(liveCashGapLoss) : ""
   };
 
-  const getBellCount = (key: HokutoBellCountKey) =>
+  const getBellCount = (key: HokutoCounterKey) =>
     Math.max(0, Math.floor(toNumber(inputValues[key] ?? "")));
 
   const applyUndoableInputUpdate = (
@@ -1699,8 +1790,8 @@ export default function HokutoPage() {
   };
 
   const handleBellIncrement = (
-    key: HokutoBellCountKey,
-    tone: HokutoBellButtonTone,
+    key: HokutoCounterKey,
+    tone: HokutoCounterButtonTone,
     label: string
   ) => {
     const updated = applyUndoableInputUpdate((current) => {
@@ -1717,7 +1808,7 @@ export default function HokutoPage() {
     }
   };
 
-  const handleBellDecrement = (key: HokutoBellCountKey, label: string) => {
+  const handleBellDecrement = (key: HokutoCounterKey, label: string) => {
     const updated = applyUndoableInputUpdate((current) => {
       const currentCount = Math.max(0, Math.floor(toNumber(current[key] ?? "")));
 
